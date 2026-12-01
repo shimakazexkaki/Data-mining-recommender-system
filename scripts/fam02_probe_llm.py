@@ -2,10 +2,11 @@
 
 Run it on the machine that can reach the LLM, from the HW3 folder:
   smoke test (20 artists, a random mix of cold, hot and fake):
-    python scripts/fam02_probe_llm.py --base-url http://localhost:11434/v1 --model llama3.1:8b --limit 20
+    python scripts/fam02_probe_llm.py --base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct --tag llama3.1-8b-vllm --workers 16 --limit 20
   full run:
-    python scripts/fam02_probe_llm.py --base-url http://localhost:11434/v1 --model llama3.1:8b
-    python scripts/fam02_probe_llm.py --base-url https://api.openai.com/v1 --model gpt-4.1-mini-2025-04-14 --api-key-env OPENAI_API_KEY --workers 8
+    vLLM:   python scripts/fam02_probe_llm.py --base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct --tag llama3.1-8b-vllm --workers 16
+    Ollama: python scripts/fam02_probe_llm.py --base-url http://localhost:11434/v1 --model llama3.1:8b-instruct-fp16 --tag llama3.1-8b-ollama
+    OpenAI: python scripts/fam02_probe_llm.py --base-url https://api.openai.com/v1 --model gpt-4.1-mini-2025-04-14 --api-key-env OPENAI_API_KEY --workers 8
 
 Each answer is appended to data/analysis/llm_familiarity/responses_<tag>.jsonl as soon as it arrives.
 Running the same command again skips the artists already answered, so an interrupted run continues where it
@@ -68,7 +69,8 @@ def main():
     ap.add_argument("--model", required=True)
     ap.add_argument("--api-key-env", default=None, help="name of the environment variable holding the API key")
     ap.add_argument("--tag", default=None, help="name used in output files (default: the model name)")
-    ap.add_argument("--workers", type=int, default=None, help="parallel requests (default 1 for localhost, else 4)")
+    ap.add_argument("--workers", type=int, default=None,
+                    help="parallel requests (default 1 for Ollama, which answers one at a time; 8 otherwise)")
     ap.add_argument("--limit", type=int, default=None, help="only ask the first N artists (smoke test)")
     ap.add_argument("--max-tokens", type=int, default=400)
     ap.add_argument("--no-json-mode", action="store_true", help="do not send response_format=json_object")
@@ -93,8 +95,7 @@ def main():
                 if r.get("error") is None and r.get("prompt_version") == PROMPT_VERSION:
                     done.add(r["probe_id"])
     todo = [p for p in probes if p["probe_id"] not in done]
-    local = any(h in args.base_url for h in ("localhost", "127.0.0.1"))
-    workers = args.workers or (1 if local else 4)
+    workers = args.workers or (1 if ":11434" in args.base_url else 8)
     client = ChatClient(args.base_url, args.model, args.api_key_env, json_mode=not args.no_json_mode)
     print(f"model {args.model} | {len(probes)} artists: {len(done)} already answered, {len(todo)} to ask | "
           f"{workers} in parallel | answers -> {out}", flush=True)
