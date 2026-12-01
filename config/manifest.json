@@ -1,0 +1,114 @@
+{
+  "data_versions": {
+    "listenbrainz_spark_dump": "listenbrainz-dump-2789-20261115-000003-full (data.metabrainz.org, fullexport)",
+    "musicbrainz_json_dump": "20261128-001001 (data.metabrainz.org, json-dumps)"
+  },
+  "time_split_utc_by_listened_at": {
+    "lookback": [
+      "2023-02-16",
+      "2023-12-31",
+      "only used to check that a positive is really new"
+    ],
+    "history": [
+      "2024-01-01",
+      "2024-12-31",
+      "the only period methods may see"
+    ],
+    "validation": [
+      "2025-01-01",
+      "2025-06-30",
+      "answers of validation questions"
+    ],
+    "test": [
+      "2025-07-01",
+      "2025-12-31",
+      "answers of test questions"
+    ]
+  },
+  "artist_of_a_listen": "primary artist = first MBID of the listen's artist credit",
+  "user_sample": {
+    "frame": ">= 30 distinct artists in history and >= 1 listen in the test period",
+    "frame_size": 21303,
+    "n": 5000,
+    "frozen_list": "data/inputs/users.parquet (drawn with DuckDB hash(user_id + 42); the list, not the hash, is the source of truth)"
+  },
+  "popularity": "distinct listeners in history (2024) among the sampled users",
+  "hot": "listeners_2024 >= 23 (smallest threshold with <= 10% of artists hot; ties are never split)",
+  "cold": "3 <= listeners_2024 <= 22",
+  "too_rare": "listeners_2024 < 3 (not used as candidates)",
+  "eligible_user": ">= 3 cold artists in history (and the frame conditions)",
+  "liked_artists": ">= 5 plays in history; the top-20 by plays go into the prompt; KG path search starts from all of them",
+  "frozen_numbers": {
+    "artists_in_history": 317086,
+    "hot_threshold_listeners": 23,
+    "n_hot": 31019,
+    "n_cold": 105907,
+    "n_too_rare": 180160,
+    "eligible_users": 4874
+  },
+  "questions": {
+    "per_user_per_split": 1,
+    "candidates": 100,
+    "wrong_options": 99,
+    "answer_val": "cold; never heard before 2025 (neither as primary nor as featured artist); >= 5 plays as primary artist in 2025H1",
+    "answer_test": "cold; never heard before 2025H2 (neither as primary nor as featured artist); >= 5 plays as primary artist in 2025H2",
+    "wrong_option_rule": "cold; never heard by the user (primary or featured) in any period; same bucket as the answer",
+    "bucket": "exact listeners_2024 x quartile of plays_2024 among cold artists with the same listener count",
+    "randomness": "md5(... | seed); pick / neg / shuffle use different salts",
+    "seed": 2026,
+    "counts": {
+      "val": 3743,
+      "test": 3656
+    }
+  },
+  "kg": {
+    "sources": {
+      "musicbrainz_postgres_dump": "fullexport 20261128-002205, mbdump.tar.bz2, sha256 5451e4cafee47272e75801f386a8ffd36c7b08e8ee96ab357cf3689862aedc29",
+      "musicbrainz_json_artist_dump": "json-dumps 20261128-001001 (names, area, genres)",
+      "co_credits": "ListenBrainz listens in lookback + 2024, all users"
+    },
+    "relations": {
+      "member_of": "member of band, subgroup, is person, founder, artist rename, conductor position, artistic director",
+      "collaboration": "collaboration, (vocal / instrumental) supporting musician, tribute",
+      "co_credited": "credited together on a track somebody listened to before 2025",
+      "released_on": "the artist appears on a release of that label dated before 2025-07-01",
+      "label_relation": "MusicBrainz artist-label relationship (recording contract, personal label, ...)",
+      "other": "teacher, family and other artist-artist relationships"
+    },
+    "time_filter_main": "strict",
+    "time_filter_note": "strict = relation/release dated before 2025-07-01 AND its MusicBrainz row last edited before 2025-07-01; date = only the dates. Paths with the date filter are kept as kg_paths_*_date.parquet for sensitivity analysis.",
+    "excluded": "special artists (Various Artists, [unknown], ...) and special labels ([no label], ...)",
+    "path_search": {
+      "start": "all liked artists (>= 5 plays in 2024)",
+      "max_hops": 2,
+      "paths_per_candidate": 3,
+      "hub_max_artist_neighbours": 50,
+      "hub_max_label_artists": 500,
+      "hub_thresholds_chosen_by": "scripts/kg06_tune_on_validation.py (validation NDCG@10 of a KG-only ranker)",
+      "relation_weights": {
+        "member_of": 1.0,
+        "collaboration": 0.9,
+        "co_credited": 0.8,
+        "label": 0.6,
+        "other": 0.3
+      },
+      "score": "hop bonus (direct x2) x relation weights x 1/log2(2 + middle node size) x log2(1 + plays of the start artist)"
+    }
+  },
+  "llm_familiarity": {
+    "purpose": "share of cold candidate artists the LLM knows; 'knows' = verified against MusicBrainz",
+    "probe_set": {
+      "cold": "200 validation questions (md5 order, seed 2026): answer + 2 wrong options each",
+      "hot": {
+        "23-99 listeners": 40,
+        "100-299 listeners": 30,
+        "300-max listeners": 30
+      },
+      "fake": "50 invented names absent from MusicBrainz",
+      "location": "data/analysis/llm_familiarity/ (answer-derived: methods must not read it)"
+    },
+    "ground_truth": "all of MusicBrainz, no date filter: type, country, begin year, genres, release titles, related artists",
+    "verified_known": "the LLM names >= 1 real release title (not generic, not the artist's own name) or >= 1 really related artist",
+    "area_dump": "MusicBrainz json-dumps 20261128-001001/area.tar.xz"
+  }
+}

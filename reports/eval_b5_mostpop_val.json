@@ -1,0 +1,12 @@
+{
+ "method": "b5_mostpop",
+ "split": "val",
+ "questions": 3743,
+ "missing_predictions": 0,
+ "HR@10": 0.1101,
+ "HR@10_ci95": 0.01,
+ "NDCG@10": 0.0513,
+ "unknown_qid": 0,
+ "not_a_candidate": 0,
+ "duplicate_items": 0
+}

@@ -1,0 +1,117 @@
+{
+ "mode": "strict",
+ "grid": [
+  {
+   "D_ARTIST": 50,
+   "D_LABEL": 50,
+   "val_HR@10": 0.323,
+   "val_NDCG@10": 0.2095,
+   "candidates_with_path": 0.0988
+  },
+  {
+   "D_ARTIST": 50,
+   "D_LABEL": 100,
+   "val_HR@10": 0.3438,
+   "val_NDCG@10": 0.2202,
+   "candidates_with_path": 0.1276
+  },
+  {
+   "D_ARTIST": 50,
+   "D_LABEL": 200,
+   "val_HR@10": 0.3527,
+   "val_NDCG@10": 0.2242,
+   "candidates_with_path": 0.1664
+  },
+  {
+   "D_ARTIST": 50,
+   "D_LABEL": 500,
+   "val_HR@10": 0.3583,
+   "val_NDCG@10": 0.2258,
+   "candidates_with_path": 0.2184
+  },
+  {
+   "D_ARTIST": 50,
+   "D_LABEL": 2000,
+   "val_HR@10": 0.3505,
+   "val_NDCG@10": 0.2218,
+   "candidates_with_path": 0.2678
+  },
+  {
+   "D_ARTIST": 100,
+   "D_LABEL": 50,
+   "val_HR@10": 0.3169,
+   "val_NDCG@10": 0.2054,
+   "candidates_with_path": 0.1183
+  },
+  {
+   "D_ARTIST": 100,
+   "D_LABEL": 100,
+   "val_HR@10": 0.3372,
+   "val_NDCG@10": 0.215,
+   "candidates_with_path": 0.1453
+  },
+  {
+   "D_ARTIST": 100,
+   "D_LABEL": 200,
+   "val_HR@10": 0.3452,
+   "val_NDCG@10": 0.2195,
+   "candidates_with_path": 0.1818
+  },
+  {
+   "D_ARTIST": 100,
+   "D_LABEL": 500,
+   "val_HR@10": 0.3478,
+   "val_NDCG@10": 0.2204,
+   "candidates_with_path": 0.2311
+  },
+  {
+   "D_ARTIST": 100,
+   "D_LABEL": 2000,
+   "val_HR@10": 0.343,
+   "val_NDCG@10": 0.2177,
+   "candidates_with_path": 0.2781
+  },
+  {
+   "D_ARTIST": 300,
+   "D_LABEL": 50,
+   "val_HR@10": 0.3134,
+   "val_NDCG@10": 0.2016,
+   "candidates_with_path": 0.1321
+  },
+  {
+   "D_ARTIST": 300,
+   "D_LABEL": 100,
+   "val_HR@10": 0.3316,
+   "val_NDCG@10": 0.2104,
+   "candidates_with_path": 0.1581
+  },
+  {
+   "D_ARTIST": 300,
+   "D_LABEL": 200,
+   "val_HR@10": 0.3414,
+   "val_NDCG@10": 0.2152,
+   "candidates_with_path": 0.1933
+  },
+  {
+   "D_ARTIST": 300,
+   "D_LABEL": 500,
+   "val_HR@10": 0.3425,
+   "val_NDCG@10": 0.2161,
+   "candidates_with_path": 0.2409
+  },
+  {
+   "D_ARTIST": 300,
+   "D_LABEL": 2000,
+   "val_HR@10": 0.3398,
+   "val_NDCG@10": 0.214,
+   "candidates_with_path": 0.286
+  }
+ ],
+ "best": {
+  "D_ARTIST": 50,
+  "D_LABEL": 500,
+  "val_HR@10": 0.3583,
+  "val_NDCG@10": 0.2258,
+  "candidates_with_path": 0.2184
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "method": "random",
+ "split": "test",
+ "questions": 3656,
+ "missing_predictions": 0,
+ "HR@10": 0.099,
+ "HR@10_ci95": 0.0097,
+ "NDCG@10": 0.045,
+ "unknown_qid": 0,
+ "not_a_candidate": 0,
+ "duplicate_items": 0
+}

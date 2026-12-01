@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# secrets: API keys go in environment variables, never in files
+.env
+*.key
+
+# large build-time files stay on the build machine (see README section 8)
+work/
+*.duckdb
+*.tar.bz2
+*.tar.xz
+
+# obsolete, replaced by data/interim/kg_degree.parquet
+data/interim/kg_degree_interim.parquet
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
