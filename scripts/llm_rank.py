@@ -10,6 +10,14 @@ information printed after each candidate's name:
   attrs  name + type, area, start year, genres, top labels  (ablation: the main method without paths)
   main   attrs + up to 3 KG paths from kg_paths_<split>.parquet (candidate -> ... -> an artist the user plays)
 
+Two optional changes to the main method's prompt, chosen on validation (both off by default):
+  --hint        adds a short paragraph on how to use the paths (connected candidates are more likely; 1-step,
+                member and collaboration paths are stronger than record-label paths)
+  --order kg    lists the candidates by KG path score (sum of their path scores, as in kg_only_rank.py), strongest
+                first; candidates without a path follow in the question's own random order. IDs C001.. follow
+                this order, and the predictions are mapped back to MBIDs.
+  Without --name the output name becomes main_hint, main_kgorder or main_hint_kgorder.
+
 Reads only data/inputs/ (and data/processed/ for the B3 wiki). Never reads data/answer_key/ or data/analysis/.
 
 Outputs (NAME = --name, default = the method; SPLIT = val | test):
@@ -70,6 +78,13 @@ INFO_NOTE = {
              "top artists listed above), for example "
              "\"A --[has member]--> B --[member of]--> C\" means A has member B, and B is a member of C."),
 }
+
+HINT = (" How to use the paths: listeners usually start playing artists that are connected to artists they already "
+        "play, so a candidate with a path is much more likely to be a good pick than a candidate without one. Paths "
+        "with a single step, or through a band member or a collaboration, are stronger evidence than paths through a "
+        "record label, and several paths are stronger than one.")
+ORDER_NOTE = (" The candidates are listed from the strongest path evidence to the weakest; candidates without a path "
+              "come last, in random order.")
 
 USER_TEMPLATE = """These are the artists this listener played most in 2024 (number of plays in brackets):
 {liked}
@@ -133,12 +148,12 @@ def candidate_line(method, i, artist, attrs, paths, wiki, wiki_words):
     return line
 
 
-def build_prompt(method, q, liked, attrs, paths, wiki, wiki_words):
+def build_prompt(method, q, liked, attrs, paths, wiki, wiki_words, extra_note=""):
     liked_lines = [f"- {(attrs.get(a, {}).get('name') or '(name unknown)')} [{p}]" for a, p in liked] \
         or ["- (no artist with 5 or more plays in 2024)"]
     cands = [candidate_line(method, i, c, attrs, paths.get((q["qid"], c), []), wiki, wiki_words)
              for i, c in enumerate(q["candidates"])]
-    user = USER_TEMPLATE.format(liked="\n".join(liked_lines), n=len(q["candidates"]), note=INFO_NOTE[method],
+    user = USER_TEMPLATE.format(liked="\n".join(liked_lines), n=len(q["candidates"]), note=INFO_NOTE[method] + extra_note,
                                 candidates="\n".join(cands), k=K)
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
 
@@ -256,6 +271,9 @@ def main():
     ap.add_argument("--wiki-tag", default=None, help="B3: which wiki file (data/processed/wiki_<tag>.jsonl)")
     ap.add_argument("--wiki-words", type=int, default=30, help="B3: keep at most this many words of each profile")
     ap.add_argument("--allow-missing-wiki", action="store_true")
+    ap.add_argument("--hint", action="store_true", help="main only: add advice on how to use the paths")
+    ap.add_argument("--order", default="shuffled", choices=["shuffled", "kg"],
+                    help="main only: 'kg' lists candidates by KG path score, strongest first")
     ap.add_argument("--dry-run", action="store_true", help="build prompts only; no LLM calls")
     ap.add_argument("--count-tokens", action="store_true",
                     help="with --dry-run and --base-url: exact token counts of 50 prompts from the vLLM server")
@@ -263,9 +281,17 @@ def main():
     if not args.dry_run and not (args.base_url and args.model):
         ap.error("--base-url and --model are required unless --dry-run")
 
-    R, name = args.root, args.name or args.method
+    if (args.hint or args.order != "shuffled") and args.method != "main":
+        ap.error("--hint and --order kg only apply to --method main")
+    default_name = args.method + ("_hint" if args.hint else "") + ("_kgorder" if args.order == "kg" else "")
+    R, name = args.root, args.name or default_name
     t_start = time.time()
     qs = rd.select_questions(rd.load_questions(R, args.split), args.limit)
+    if args.order == "kg":  # strongest KG evidence first; ties and no-path candidates keep the question's own order
+        ps = rd.load_path_scores(R, args.split, [q["qid"] for q in qs], args.path_suffix)
+        qs = [dict(q, candidates=sorted(q["candidates"], key=lambda c, q=q: -ps.get((q["qid"], c), 0.0)))
+              for q in qs]
+    extra_note = (HINT if args.hint else "") + (ORDER_NOTE if args.order == "kg" else "")
     liked = rd.load_liked(R, [q["user_id"] for q in qs])
     need = {c for q in qs for c in q["candidates"]} | {a for v in liked.values() for a, _ in v}
     attrs = rd.load_attrs(R, need)
@@ -283,8 +309,8 @@ def main():
             sys.exit("too many candidates without a profile: run b3_build_wiki.py first with the same --limit/--split "
                      "(or pass --allow-missing-wiki)")
 
-    prompts = {q["qid"]: build_prompt(args.method, q, liked.get(q["user_id"], []), attrs, paths, wiki, args.wiki_words)
-               for q in qs}
+    prompts = {q["qid"]: build_prompt(args.method, q, liked.get(q["user_id"], []), attrs, paths, wiki, args.wiki_words,
+                                      extra_note) for q in qs}
     shas = {qid: prompt_sha(m) for qid, m in prompts.items()}
     approx = [rd.approx_tokens(m[0]["content"] + m[1]["content"]) for m in prompts.values()]
     print(f"{name} | {args.split} | {len(qs)} questions | approx. prompt tokens {stats(approx)}", flush=True)
@@ -329,7 +355,7 @@ def main():
             ok, picks, reasons = parse_answer(r["text"], len(q["candidates"]))
             rec.update(text=r["text"], usage=r["usage"], latency_s=r["latency_s"], finish_reason=r["finish_reason"],
                        model_reported=r["model_reported"], error=None, json_ok=ok, n_valid=len(picks),
-                       picks=picks, reasons=reasons)
+                       picks=picks, picked=[q["candidates"][i] for i in picks], reasons=reasons)
         except LLMError as e:
             rec.update(text=None, error=str(e))
         return rec
@@ -390,6 +416,7 @@ def main():
         "cut_off_by_max_tokens": sum(r.get("finish_reason") == "length" for r in recs),
         "questions_with_filled_slots": n_filled_q, "filled_slots": n_filled_slots,
         "settings": {"path_suffix": args.path_suffix, "wiki_tag": wiki_tag, "wiki_words": args.wiki_words,
+                     "hint": args.hint, "order": args.order,
                      "max_tokens": args.max_tokens, "liked_top_k": rd.LIKED_TOP_K},
         "wall_time_min_this_run": round((time.time() - t_start) / 60, 1),
         "server_refused": client.dropped,

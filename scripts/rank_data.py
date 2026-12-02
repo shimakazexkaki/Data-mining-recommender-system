@@ -83,6 +83,18 @@ def load_paths(root, split, qids, suffix=""):
     return out
 
 
+def load_path_scores(root, split, qids, suffix=""):
+    """(qid, candidate) -> sum of its path scores (the KG-only score of kg_only_rank.py / kg05)."""
+    con = _con()
+    con.execute("CREATE TABLE q (qid VARCHAR)")
+    con.executemany("INSERT INTO q VALUES (?)", [(x,) for x in set(qids)])
+    rows = con.execute(f"""
+        SELECT p.qid, p.candidate, sum(p.score)
+        FROM read_parquet('{root}/data/inputs/kg_paths_{split}{suffix}.parquet') p JOIN q USING (qid)
+        GROUP BY 1, 2""").fetchall()
+    return {(qid, c): s for qid, c, s in rows}
+
+
 def load_neighbors(root, artists, per_artist=8):
     """artist -> [(phrase, neighbour name), ...] from the strict KG, most specific relations first.
     Used only as input facts for the B3 wiki pages."""
