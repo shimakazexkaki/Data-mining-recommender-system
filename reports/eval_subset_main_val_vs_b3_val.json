@@ -1,0 +1,32 @@
+{
+ "method": "main",
+ "split": "val",
+ "questions_scored": 1000,
+ "questions_in_split": 3743,
+ "HR@10": 0.214,
+ "HR@10_ci95": 0.0254,
+ "NDCG@10": 0.1194,
+ "unknown_qid": 0,
+ "not_a_candidate": 0,
+ "duplicate_items": 0,
+ "compare": {
+  "other": "outputs/predictions/b3_val.jsonl",
+  "common_questions": 1000,
+  "HR@10_this": 0.214,
+  "HR@10_other": 0.116,
+  "HR@10_diff": 0.098,
+  "HR@10_diff_ci95": [
+   0.071,
+   0.129
+  ],
+  "NDCG@10_this": 0.1194,
+  "NDCG@10_other": 0.0587,
+  "NDCG@10_diff": 0.0607,
+  "NDCG@10_diff_ci95": [
+   0.0429,
+   0.0789
+  ],
+  "this_hits_other_misses": 169,
+  "other_hits_this_misses": 71
+ }
+}

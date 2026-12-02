@@ -1,0 +1,12 @@
+{
+ "method": "b4",
+ "split": "val",
+ "questions": 3743,
+ "missing_predictions": 0,
+ "HR@10": 0.716,
+ "HR@10_ci95": 0.0144,
+ "NDCG@10": 0.4798,
+ "unknown_qid": 0,
+ "not_a_candidate": 0,
+ "duplicate_items": 0
+}

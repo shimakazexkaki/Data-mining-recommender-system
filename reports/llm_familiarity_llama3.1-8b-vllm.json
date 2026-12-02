@@ -1,0 +1,517 @@
+{
+  "tag": "llama3.1-8b-vllm",
+  "n_probes": 749,
+  "n_answered": 749,
+  "n_failed": 0,
+  "model": "meta-llama/Llama-3.1-8B-Instruct",
+  "prompt_version": "fam-v1",
+  "dropped_params": [],
+  "groups": {
+    "cold": {
+      "n": 599,
+      "claim": 358,
+      "verified": 54,
+      "title": 35,
+      "related": 32,
+      "parse_fail": 1,
+      "verifiable": 594,
+      "verified_ci": [
+        0.06975086445910739,
+        0.11577316042570482
+      ],
+      "country_ok": [
+        215,
+        323
+      ],
+      "type_ok": [
+        303,
+        342
+      ],
+      "year_ok": [
+        8,
+        236
+      ],
+      "genre_ok": [
+        136,
+        195
+      ]
+    },
+    "hot": {
+      "n": 100,
+      "claim": 83,
+      "verified": 57,
+      "title": 51,
+      "related": 40,
+      "parse_fail": 0,
+      "verifiable": 100,
+      "verified_ci": [
+        0.4721521169586435,
+        0.6626686099947162
+      ],
+      "country_ok": [
+        65,
+        79
+      ],
+      "type_ok": [
+        74,
+        82
+      ],
+      "year_ok": [
+        9,
+        74
+      ],
+      "genre_ok": [
+        63,
+        69
+      ]
+    },
+    "fake": {
+      "n": 50,
+      "claim": 6,
+      "verified": 0,
+      "title": 0,
+      "related": 0,
+      "parse_fail": 0,
+      "verifiable": 0,
+      "verified_ci": [
+        0.0,
+        0.07135003417431873
+      ],
+      "country_ok": [
+        0,
+        0
+      ],
+      "type_ok": [
+        0,
+        0
+      ],
+      "year_ok": [
+        0,
+        0
+      ],
+      "genre_ok": [
+        0,
+        0
+      ]
+    }
+  },
+  "chance": {
+    "cold": {
+      "n": 599,
+      "claim": 358,
+      "verified": 0,
+      "title": 0,
+      "related": 0,
+      "parse_fail": 1,
+      "verifiable": 0,
+      "verified_ci": [
+        0.0,
+        0.006372486570269868
+      ],
+      "country_ok": [
+        25,
+        294
+      ],
+      "type_ok": [
+        173,
+        338
+      ],
+      "year_ok": [
+        0,
+        192
+      ],
+      "genre_ok": [
+        27,
+        155
+      ]
+    },
+    "hot": {
+      "n": 100,
+      "claim": 83,
+      "verified": 0,
+      "title": 0,
+      "related": 0,
+      "parse_fail": 0,
+      "verifiable": 0,
+      "verified_ci": [
+        0.0,
+        0.03699480747600191
+      ],
+      "country_ok": [
+        18,
+        77
+      ],
+      "type_ok": [
+        39,
+        81
+      ],
+      "year_ok": [
+        1,
+        67
+      ],
+      "genre_ok": [
+        17,
+        63
+      ]
+    }
+  },
+  "bins": {
+    "cold 3-5": {
+      "n": 108,
+      "claim": 55,
+      "verified": 4,
+      "title": 1,
+      "related": 4,
+      "parse_fail": 0,
+      "verifiable": 106,
+      "verified_ci": [
+        0.014495306806255066,
+        0.09138300680871467
+      ],
+      "country_ok": [
+        34,
+        48
+      ],
+      "type_ok": [
+        49,
+        53
+      ],
+      "year_ok": [
+        0,
+        29
+      ],
+      "genre_ok": [
+        17,
+        22
+      ]
+    },
+    "cold 6-9": {
+      "n": 143,
+      "claim": 84,
+      "verified": 9,
+      "title": 5,
+      "related": 5,
+      "parse_fail": 0,
+      "verifiable": 141,
+      "verified_ci": [
+        0.03346110825773375,
+        0.11528148239777532
+      ],
+      "country_ok": [
+        39,
+        71
+      ],
+      "type_ok": [
+        70,
+        78
+      ],
+      "year_ok": [
+        1,
+        53
+      ],
+      "genre_ok": [
+        29,
+        43
+      ]
+    },
+    "cold 10-14": {
+      "n": 168,
+      "claim": 106,
+      "verified": 18,
+      "title": 10,
+      "related": 10,
+      "parse_fail": 1,
+      "verifiable": 167,
+      "verified_ci": [
+        0.06885382433747696,
+        0.16299690330937924
+      ],
+      "country_ok": [
+        60,
+        94
+      ],
+      "type_ok": [
+        85,
+        100
+      ],
+      "year_ok": [
+        3,
+        68
+      ],
+      "genre_ok": [
+        34,
+        56
+      ]
+    },
+    "cold 15-22": {
+      "n": 180,
+      "claim": 113,
+      "verified": 23,
+      "title": 19,
+      "related": 13,
+      "parse_fail": 0,
+      "verifiable": 180,
+      "verified_ci": [
+        0.08667435764393652,
+        0.18443729499616232
+      ],
+      "country_ok": [
+        82,
+        110
+      ],
+      "type_ok": [
+        99,
+        111
+      ],
+      "year_ok": [
+        4,
+        86
+      ],
+      "genre_ok": [
+        56,
+        74
+      ]
+    },
+    "hot 23-99": {
+      "n": 40,
+      "claim": 29,
+      "verified": 12,
+      "title": 9,
+      "related": 8,
+      "parse_fail": 0,
+      "verifiable": 40,
+      "verified_ci": [
+        0.18074670915695296,
+        0.454303106543204
+      ],
+      "country_ok": [
+        20,
+        26
+      ],
+      "type_ok": [
+        26,
+        28
+      ],
+      "year_ok": [
+        1,
+        23
+      ],
+      "genre_ok": [
+        18,
+        22
+      ]
+    },
+    "hot 100-299": {
+      "n": 30,
+      "claim": 26,
+      "verified": 19,
+      "title": 17,
+      "related": 13,
+      "parse_fail": 0,
+      "verifiable": 30,
+      "verified_ci": [
+        0.4551324643360493,
+        0.7812629779598231
+      ],
+      "country_ok": [
+        19,
+        25
+      ],
+      "type_ok": [
+        20,
+        26
+      ],
+      "year_ok": [
+        1,
+        23
+      ],
+      "genre_ok": [
+        18,
+        20
+      ]
+    },
+    "hot 300+": {
+      "n": 30,
+      "claim": 28,
+      "verified": 26,
+      "title": 25,
+      "related": 19,
+      "parse_fail": 0,
+      "verifiable": 30,
+      "verified_ci": [
+        0.7031831605558306,
+        0.9469043057578189
+      ],
+      "country_ok": [
+        26,
+        28
+      ],
+      "type_ok": [
+        28,
+        28
+      ],
+      "year_ok": [
+        7,
+        28
+      ],
+      "genre_ok": [
+        27,
+        27
+      ]
+    }
+  },
+  "pairs": {
+    "n_questions": 200,
+    "verified": {
+      "answer": 0.1,
+      "negative": 0.085,
+      "diff": 0.015,
+      "ci": [
+        -0.0325,
+        0.0625
+      ]
+    },
+    "claim": {
+      "answer": 0.6,
+      "negative": 0.5975,
+      "diff": 0.0025,
+      "ci": [
+        -0.08,
+        0.09
+      ]
+    },
+    "verifiable": {
+      "answer": 0.98,
+      "negative": 0.9975,
+      "diff": -0.0175,
+      "ci": [
+        -0.04,
+        0.0
+      ]
+    }
+  },
+  "ambiguity": {
+    "cold unique": {
+      "n": 482,
+      "claim": 283,
+      "verified": 47,
+      "title": 31,
+      "related": 29,
+      "parse_fail": 0,
+      "verifiable": 477,
+      "verified_ci": [
+        0.07412280042512868,
+        0.12726300103773497
+      ],
+      "country_ok": [
+        183,
+        258
+      ],
+      "type_ok": [
+        240,
+        270
+      ],
+      "year_ok": [
+        7,
+        189
+      ],
+      "genre_ok": [
+        108,
+        155
+      ]
+    },
+    "cold shared": {
+      "n": 117,
+      "claim": 75,
+      "verified": 7,
+      "title": 4,
+      "related": 3,
+      "parse_fail": 1,
+      "verifiable": 117,
+      "verified_ci": [
+        0.029280101993339015,
+        0.1183644177746879
+      ],
+      "country_ok": [
+        32,
+        65
+      ],
+      "type_ok": [
+        63,
+        72
+      ],
+      "year_ok": [
+        1,
+        47
+      ],
+      "genre_ok": [
+        28,
+        40
+      ]
+    },
+    "hot unique": {
+      "n": 82,
+      "claim": 70,
+      "verified": 50,
+      "title": 44,
+      "related": 35,
+      "parse_fail": 0,
+      "verifiable": 82,
+      "verified_ci": [
+        0.5015337111477397,
+        0.7081548314702917
+      ],
+      "country_ok": [
+        56,
+        66
+      ],
+      "type_ok": [
+        66,
+        69
+      ],
+      "year_ok": [
+        7,
+        64
+      ],
+      "genre_ok": [
+        55,
+        58
+      ]
+    },
+    "hot shared": {
+      "n": 18,
+      "claim": 13,
+      "verified": 7,
+      "title": 7,
+      "related": 5,
+      "parse_fail": 0,
+      "verifiable": 18,
+      "verified_ci": [
+        0.2030499192693116,
+        0.6138133141934383
+      ],
+      "country_ok": [
+        9,
+        13
+      ],
+      "type_ok": [
+        8,
+        13
+      ],
+      "year_ok": [
+        2,
+        10
+      ],
+      "genre_ok": [
+        8,
+        11
+      ]
+    }
+  },
+  "usage": {
+    "prompt_tokens": 151067,
+    "total_tokens": 185880,
+    "completion_tokens": 34813
+  },
+  "mean_latency_s": 0.98
+}

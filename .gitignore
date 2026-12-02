@@ -15,6 +15,9 @@ work/
 *.tar.bz2
 *.tar.xz
 
+# B3 wiki profiles: >50 MB for val+test, rebuilt with scripts/b3_build_wiki.py (README 2.4)
+data/processed/wiki_*.jsonl
+
 # obsolete, replaced by data/interim/kg_degree.parquet
 data/interim/kg_degree_interim.parquet
 

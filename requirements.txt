@@ -4,3 +4,5 @@ requests>=2.31
 zstandard>=0.22
 orjson>=3.9
 indexed_bzip2>=1.5
+numpy>=1.24
+scipy>=1.10

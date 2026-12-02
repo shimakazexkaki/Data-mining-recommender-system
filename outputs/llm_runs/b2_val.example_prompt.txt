@@ -1,0 +1,135 @@
+### qid val-02037
+### SYSTEM
+You are a music recommendation assistant. You help a listener discover artists they have never listened to before.
+### USER
+These are the artists this listener played most in 2024 (number of plays in brackets):
+- Aphex Twin [1201]
+- Anaal Nathrakh [810]
+- Animals as Leaders [748]
+- Pig Destroyer [688]
+- Nails [670]
+- Necrophagist [658]
+- Archspire [655]
+- Behemoth [623]
+- Discordance Axis [619]
+- Nine Inch Nails [547]
+- Aborted [495]
+- Ministry [455]
+- Atheist [429]
+- Squarepusher [420]
+- Cryptopsy [413]
+- Benga [373]
+- Cannibal Corpse [351]
+- Gorguts [350]
+- Human Remains [348]
+- Death [340]
+
+Below are 100 candidate artists. The listener has never listened to any of them. After a candidate's name you may see its genres from MusicBrainz.
+C001 | Hundaes
+C002 | Affiance | genres: melodic metalcore
+C003 | ZONE | genres: j-pop, pop rock
+C004 | All Pigs Must Die | genres: hardcore punk, crust punk, metalcore
+C005 | Sam Day
+C006 | Eddie Benjamin | genres: contemporary r&b
+C007 | Samson & Gert | genres: children's music
+C008 | Matty Wood$
+C009 | Jamezy
+C010 | Team Me
+C011 | Tomas Skyldeberg
+C012 | 民謡クルセイダーズ | genres: min'yō, world fusion
+C013 | Rogers
+C014 | Crypsis | genres: hardstyle
+C015 | Tenue | genres: neocrust, screamo
+C016 | DK-Zero
+C017 | Dead to Me | genres: punk, punk rock
+C018 | David Tomlinson
+C019 | Igulfrid
+C020 | Hook n Sling | genres: house
+C021 | Slackjaw
+C022 | Brevin Kim
+C023 | Sparkling
+C024 | IISO
+C025 | Leon Bolier | genres: trance
+C026 | Sølv | genres: alternative pop, alternative r&b, electronic, pop
+C027 | Gangstagrass | genres: bluegrass, hip hop
+C028 | Judah Earl
+C029 | Steph Strings
+C030 | Irwin Kostal
+C031 | N2Deep | genres: hip hop, chicano rap, gangsta rap, west coast hip hop
+C032 | Perry Blake
+C033 | Richie Hawtin | genres: electronic, minimal techno, techno
+C034 | Laava
+C035 | Ludwig
+C036 | 4lienetic | genres: ambient, downtempo
+C037 | Faraj Suleiman
+C038 | yeemz | genres: indie folk, indie pop
+C039 | Jules Ahoi
+C040 | Nachtblut | genres: black metal, melodic black metal
+C041 | Anilah
+C042 | Illum Sphere | genres: outsider house, post-dubstep, techno
+C043 | Sturmmann
+C044 | The Mamas | genres: pop
+C045 | HYPERTECHNO
+C046 | Gustavo Coutinho
+C047 | AYEON
+C048 | Sir, Please
+C049 | Kiko Veneno
+C050 | Johnny Adams | genres: r&b, soul, southern soul
+C051 | JSPHYNX
+C052 | VAMPA
+C053 | Black Grass
+C054 | Schnappi
+C055 | Carlos Paredes | genres: fado, instrumental
+C056 | Gary Lewis & the Playboys | genres: rock, pop, rock and roll
+C057 | Close Counters | genres: broken beat, dance, electronic, house, jazz house
+C058 | Black Casino and the Ghost
+C059 | Jonathan Larson | genres: musical
+C060 | A Change of Pace | genres: pop punk, pop screamo
+C061 | Army of Anyone | genres: alternative rock, hard rock
+C062 | Carlos Puebla y sus Tradicionales
+C063 | The Last Bison
+C064 | Miho Hatori
+C065 | Kendra Logozar
+C066 | eee gee
+C067 | Dave Thomas Junior
+C068 | Mythos | genres: new age
+C069 | Dry Bread
+C070 | Mascarpone | genres: techno
+C071 | Tommy Sparks
+C072 | Uli Jon Roth | genres: hard rock, heavy metal, neoclassical metal, psychedelic rock
+C073 | Milkwish | genres: afro house, dance, deep house, edm, house
+C074 | Uruk‐Hai
+C075 | DJ Scot Project | genres: electronic, hard trance
+C076 | Billy Ze Kick et les Gamins en Folie
+C077 | 임영웅 | genres: korean ballad
+C078 | Bucky
+C079 | Studio Pressure | genres: jungle
+C080 | Rigol
+C081 | Lindsay Ell | genres: country
+C082 | Funeral Suits
+C083 | Armen Miran
+C084 | Jan Metternich
+C085 | Rauschhaus | genres: house, melodic house, melodic techno, progressive house
+C086 | ixaras
+C087 | David Schwartz
+C088 | Brimstone
+C089 | Paul SG | genres: drum and bass
+C090 | Scavenger Hunt
+C091 | Sjellos | genres: dark ambient
+C092 | James White and the Blacks
+C093 | Bumblebeez
+C094 | Beady Belle | genres: acid jazz, jazz
+C095 | For Giants | genres: djent, instrumental, instrumental rock, progressive metal
+C096 | Rafferty
+C097 | Clariloops
+C098 | Magnus Deus
+C099 | LANNDS
+C100 | 000
+
+Task: choose the 10 candidates this listener is most likely to start listening to, best first.
+Rules:
+- Use only candidate IDs from the list above (like C001). Choose 10 different IDs.
+- For each pick, give one short reason (at most 20 words).
+- Base your reasons on the information in this message and on what you reliably know. Do not invent facts.
+Reply with JSON only, in this format:
+{"ranking": [{"id": "C001", "reason": "..."}, ...]}
