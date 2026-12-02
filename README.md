@@ -8,7 +8,7 @@
 
 ### 現在要做的事
 
-LLM 熟悉度測試、B1–B4、主方法都已經在 validation 的前 1,000 題上跑過，實驗內容、結果和結論在**第 3 節**（2026-12-02 更新）。接下來是：組內確認主方法版本 → 跑「只給 KG 前 30 名」的版本（1,000 題）→ 跑完整 validation → test 跑一次 → 推薦理由幻覺率人工檢查 → 切片分析 → 寫報告。指令在 3.5 節。
+LLM 熟悉度測試、B1–B4、主方法都已經在 validation 的前 1,000 題上跑過，實驗內容、結果和結論在**第 3 節**（2026-12-02 更新）。接下來是：組內確認主方法版本 → 跑「只給 KG 前 30 名」的版本和它的結構化 CoT 版本（各 1,000 題）→ 跑完整 validation → test 跑一次 → 推薦理由幻覺率人工檢查 → 切片分析 → 寫報告。指令在 3.5 節。
 
 ### 三條規則：違反任何一條，結果就不能用
 
@@ -110,6 +110,7 @@ python scripts/06_evaluate.py . val outputs/predictions/<方法>_val.jsonl <方�
 | `main` | `attrs` 的內容＋最多 3 條 KG 路徑 | 4,081（最長 6,906） |
 | `main --hint --order kg` | 同上，再加路徑使用說明、候選依 KG 分數排序。**暫定的最終主方法**（3.1 實驗 6） | 4,179 |
 | `main --hint --order kg --shortlist 30` | 同上，但只列出 KG-only 的前 30 名，不是全部 100 位。只拿來和 KG-only 比，見下面的選項說明 | 約 2,370（估計，跑完看報告的 `prompt_tokens`） |
+| `main --hint --order kg --shortlist 30 --cot` | 同上，再加結構化 CoT：先列出每位有路徑的候選、最強的是哪種路徑，再排名 | 約 2,540（估計）；回答也會變長 |
 
 ```bash
 B="--base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct"
@@ -125,6 +126,7 @@ python scripts/llm_rank.py --method attrs --split val --limit 1000 $B
 python scripts/llm_rank.py --method main  --split val --limit 1000 $B
 python scripts/llm_rank.py --method main  --split val --limit 1000 --hint --order kg $B   # -> main_hint_kgorder
 python scripts/llm_rank.py --method main  --split val --limit 1000 --hint --order kg --shortlist 30 $B   # -> main_hint_kgorder_top30
+python scripts/llm_rank.py --method main  --split val --limit 1000 --hint --order kg --shortlist 30 --cot $B   # -> main_hint_kgorder_top30_cot
 
 # B3：先替這 1,000 題的候選生簡介（約 5.6 萬位歌手），再推薦。--wiki-words 23 是對齊主方法長度選出來的
 python scripts/b3_build_wiki.py --splits val --limit 1000 $B
@@ -139,14 +141,19 @@ python scripts/eval_subset.py . val outputs/predictions/main_val.jsonl main --co
 - 用 Ollama 的話，`B` 換成 `--base-url http://localhost:11434/v1 --model llama3.1:8b-instruct-fp16`，預設一次只送一題，會慢很多。
 - **中斷了就再執行同一行**：已經回答、而且 prompt 沒變的題目會跳過。之後拿掉 `--limit` 跑完整 validation，前面那 1,000 題也會直接沿用。
 - 改了 prompt 或參數、又想保留舊結果比較，請加 `--name <新名字>`。不加的話新舊回答會寫進同一個檔案，預測檔只會用目前 prompt 的回答。
-- **主方法的三個選項**（只對 `--method main` 有效，預設都關閉）：
+- **主方法的四個選項**（只對 `--method main` 有效，預設都關閉）：
   - `--hint`：在 prompt 加一段「怎麼用路徑」的說明：有路徑的候選比較可能是答案；1 跳、團員、合作的路徑比廠牌路徑強；多條路徑比一條強。
   - `--order kg`：候選依 KG 路徑分數排序（和 `kg_only_rank.py` 同一個分數），最強的放最前面，沒有路徑的照原本的隨機順序排在後面。
   - `--shortlist N`：只列出 N 位候選，不是全部 100 位。這 N 位就是 KG-only 的前 N 名：同一個分數，同分時也和 `kg_only_rank.py` 一樣用 md5(候選 || qid) 排。沒列出的候選不會被推薦。
     - 加 `--order kg` 時，照 KG-only 的順序列出，所以 C001–C010 剛好是 KG-only 的前 10 名，LLM 照抄就會拿到和 KG-only 一樣的分數。不加的話，照題目原本的隨機順序列出。
     - **這個版本只拿來和 KG-only 比**：同一批候選，看 LLM 重新挑過之後有沒有比 KG 分數準。它看到的候選比 B1–B3 少，不能直接和它們比，±500 tokens 的長度規則也不適用。
     - 上限：validation 前 1,000 題裡，答案落在 KG-only 前 30 名的比例是 0.547（前 20 名 0.469；前 10 名就是 KG-only 的 0.360）。LLM 每題都挑對才會到 0.547。
-  - 不加 `--name` 時，輸出名稱會自動變成 `main_hint`、`main_kgorder` 或 `main_hint_kgorder`；加了 `--shortlist 30` 會再接上 `_top30`，例如 `main_hint_kgorder_top30`。都不會蓋掉原本的檔案。
+  - `--cot`：結構化 chain of thought。回答要先寫 `"evidence"`：從上到下看過整份清單，每位有路徑的候選寫一筆，標出它最強的路徑是哪一種（`1 step`、`via artist`、`via label`）、連到哪位歌手；接著才寫 `"ranking"`。
+    - 為什麼這樣設計：之前的診斷發現，LLM 看得懂路徑（理由 97% 都對得上自己的路徑），但不分輕重，最強的 1 跳候選有將近 6 成沒挑。逼它一位一位寫下證據，是要它看完整份清單、先把證據分類再挑。
+    - 我們用 JSON 模式，回答從第一個字就是 JSON，所以「思考」放在排在 `ranking` 前面的 JSON 欄位裡。
+    - 只用 `ranking` 評分。`evidence` 存在 `outputs/llm_runs/<name>_<split>.jsonl` 的 `evidence` 欄位，可以拿來檢查它分類得對不對。JSON 讀不懂時，只從 `"ranking"` 之後的文字找 C### 編號，不會誤拿 evidence 裡的編號。
+    - 回答比較長，`--max-tokens` 預設改成 2,000（其他情況仍是 700）。報告多一欄 `cot_evidence_unreadable`，是讀不到 evidence 的題數。
+  - 不加 `--name` 時，輸出名稱會自動變成 `main_hint`、`main_kgorder` 或 `main_hint_kgorder`；加了 `--shortlist 30` 會再接上 `_top30`，加了 `--cot` 會再接上 `_cot`，例如 `main_hint_kgorder_top30_cot`。都不會蓋掉原本的檔案。
 - **診斷**：`python scripts/diagnose_picks.py . val b1 b2 b3 attrs main kg_only1000 b4_1000` 會列出每個方法選的 10 位裡有幾成有 KG 路徑、有沒有偏好排在前面的候選，以及「答案有路徑／沒有路徑」兩種題目各自的 HR@10。
 - 模型沒選滿 10 個，或給了不存在、重複的 ID 時，用該題剩下的候選依顯示順序補滿；補了幾格記在報告的 `filled_slots`。
 - **prompt 長度的公平性（±500 tokens）**：真正的 token 數看 `reports/llm_run_<name>_<split>.json` 的 `prompt_tokens`（伺服器回報的）。B3 用 `--wiki-words`（每段簡介留幾個字，預設 30）調到和主方法的平均差 500 以內，**已選定 23**（3.1 的 prompt 長度表）。B1、B2、`attrs` 本來就比較短，因為它們手上只有名字或 genres，這是方法本身的差別，報告裡要寫明。
@@ -347,15 +354,20 @@ python scripts/06_evaluate.py . val outputs/predictions/b4_val.jsonl b4
 ### 3.5 接下來要做（依順序）
 
 1. **組內確認主方法版本和報告主軸**（3.2 節）。
-2. **先跑 KG 前 30 名的版本（1,000 題），再決定主方法。** prompt 大約是原本的一半長，Llama 跑 1,000 題估計 10–15 分鐘。
+2. **先跑 KG 前 30 名的版本和它的結構化 CoT 版本（各 1,000 題），再決定主方法。** 前 30 名的 prompt 大約是原本的一半長，Llama 跑 1,000 題估計 10–15 分鐘；CoT 版回答比較長，估計約 25 分鐘。
    ```bash
    B="--base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct"
    python scripts/llm_rank.py --method main --split val --limit 1000 --hint --order kg --shortlist 30 $B
+   python scripts/llm_rank.py --method main --split val --limit 1000 --hint --order kg --shortlist 30 --cot $B
    python scripts/eval_subset.py . val outputs/predictions/main_hint_kgorder_top30_val.jsonl main_hint_kgorder_top30 \
        --compare outputs/predictions/kg_only1000_val.jsonl
+   python scripts/eval_subset.py . val outputs/predictions/main_hint_kgorder_top30_cot_val.jsonl main_hint_kgorder_top30_cot \
+       --compare outputs/predictions/main_hint_kgorder_top30_val.jsonl
    ```
-   - 顯著贏過 KG-only（0.360，看 `--compare` 的 95% 區間）：代表 LLM 在 KG 之上有加分。下面第 3、4 步也要多跑一行 `--shortlist 30`。
-   - 沒有贏：照原計畫進行，報告裡寫成「縮短候選名單也沒有幫助」。
+   - 第一個比較：縮短名單之後，LLM 有沒有贏過 KG-only（0.360，看 `--compare` 的 95% 區間）。第二個比較：同樣的名單，加上 CoT 有沒有比較好。
+   - 有任何版本顯著贏過 KG-only：代表 LLM 在 KG 之上有加分，下面第 3、4 步也要多跑那個版本。
+   - 都沒有贏：照原計畫進行，報告裡寫成「縮短候選名單、加上 CoT 都沒有幫助」，並附上 CoT 的 `evidence` 分析。
+   - 參考上限：同樣的資訊交給公式，KG 路徑加上 genres 在這 1,000 題上是 0.384；前 30 名名單裡有答案的比例是 0.547。
 3. **跑完整 validation。** 已經跑過的 1,000 題會沿用，每個 LLM 方法約再跑 40–60 分鐘。
    ```bash
    B="--base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct"
