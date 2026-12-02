@@ -1,0 +1,135 @@
+### qid val-02037
+### SYSTEM
+You are a music recommendation assistant. You help a listener discover artists they have never listened to before.
+### USER
+These are the artists this listener played most in 2024 (number of plays in brackets):
+- Aphex Twin [1201]
+- Anaal Nathrakh [810]
+- Animals as Leaders [748]
+- Pig Destroyer [688]
+- Nails [670]
+- Necrophagist [658]
+- Archspire [655]
+- Behemoth [623]
+- Discordance Axis [619]
+- Nine Inch Nails [547]
+- Aborted [495]
+- Ministry [455]
+- Atheist [429]
+- Squarepusher [420]
+- Cryptopsy [413]
+- Benga [373]
+- Cannibal Corpse [351]
+- Gorguts [350]
+- Human Remains [348]
+- Death [340]
+
+Below are 100 candidate artists. The listener has never listened to any of them.
+C001 | Hundaes
+C002 | Affiance
+C003 | ZONE
+C004 | All Pigs Must Die
+C005 | Sam Day
+C006 | Eddie Benjamin
+C007 | Samson & Gert
+C008 | Matty Wood$
+C009 | Jamezy
+C010 | Team Me
+C011 | Tomas Skyldeberg
+C012 | 民謡クルセイダーズ
+C013 | Rogers
+C014 | Crypsis
+C015 | Tenue
+C016 | DK-Zero
+C017 | Dead to Me
+C018 | David Tomlinson
+C019 | Igulfrid
+C020 | Hook n Sling
+C021 | Slackjaw
+C022 | Brevin Kim
+C023 | Sparkling
+C024 | IISO
+C025 | Leon Bolier
+C026 | Sølv
+C027 | Gangstagrass
+C028 | Judah Earl
+C029 | Steph Strings
+C030 | Irwin Kostal
+C031 | N2Deep
+C032 | Perry Blake
+C033 | Richie Hawtin
+C034 | Laava
+C035 | Ludwig
+C036 | 4lienetic
+C037 | Faraj Suleiman
+C038 | yeemz
+C039 | Jules Ahoi
+C040 | Nachtblut
+C041 | Anilah
+C042 | Illum Sphere
+C043 | Sturmmann
+C044 | The Mamas
+C045 | HYPERTECHNO
+C046 | Gustavo Coutinho
+C047 | AYEON
+C048 | Sir, Please
+C049 | Kiko Veneno
+C050 | Johnny Adams
+C051 | JSPHYNX
+C052 | VAMPA
+C053 | Black Grass
+C054 | Schnappi
+C055 | Carlos Paredes
+C056 | Gary Lewis & the Playboys
+C057 | Close Counters
+C058 | Black Casino and the Ghost
+C059 | Jonathan Larson
+C060 | A Change of Pace
+C061 | Army of Anyone
+C062 | Carlos Puebla y sus Tradicionales
+C063 | The Last Bison
+C064 | Miho Hatori
+C065 | Kendra Logozar
+C066 | eee gee
+C067 | Dave Thomas Junior
+C068 | Mythos
+C069 | Dry Bread
+C070 | Mascarpone
+C071 | Tommy Sparks
+C072 | Uli Jon Roth
+C073 | Milkwish
+C074 | Uruk‐Hai
+C075 | DJ Scot Project
+C076 | Billy Ze Kick et les Gamins en Folie
+C077 | 임영웅
+C078 | Bucky
+C079 | Studio Pressure
+C080 | Rigol
+C081 | Lindsay Ell
+C082 | Funeral Suits
+C083 | Armen Miran
+C084 | Jan Metternich
+C085 | Rauschhaus
+C086 | ixaras
+C087 | David Schwartz
+C088 | Brimstone
+C089 | Paul SG
+C090 | Scavenger Hunt
+C091 | Sjellos
+C092 | James White and the Blacks
+C093 | Bumblebeez
+C094 | Beady Belle
+C095 | For Giants
+C096 | Rafferty
+C097 | Clariloops
+C098 | Magnus Deus
+C099 | LANNDS
+C100 | 000
+
+Task: choose the 10 candidates this listener is most likely to start listening to, best first.
+Rules:
+- Use only candidate IDs from the list above (like C001). Choose 10 different IDs.
+- For each pick, give one short reason (at most 20 words).
+- Base your reasons on the information in this message and on what you reliably know. Do not invent facts.
+Reply with JSON only, in this format:
+{"ranking": [{"id": "C001", "reason": "..."}, ...]}

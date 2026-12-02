@@ -1,0 +1,60 @@
+{
+ "name": "b3",
+ "method": "b3",
+ "split": "val",
+ "model": "meta-llama/Llama-3.1-8B-Instruct",
+ "prompt_version": "rank-v1",
+ "limit": 1000,
+ "questions": 1000,
+ "answered": 1000,
+ "missing": 0,
+ "prompt_tokens": {
+  "n": 1000,
+  "mean": 4245.4,
+  "sd": 67.0,
+  "min": 4054,
+  "p50": 4241,
+  "p95": 4360,
+  "max": 4427
+ },
+ "completion_tokens": {
+  "n": 1000,
+  "mean": 297.5,
+  "sd": 52.2,
+  "min": 192,
+  "p50": 298,
+  "p95": 373,
+  "max": 700
+ },
+ "approx_prompt_tokens": {
+  "n": 1000,
+  "mean": 4685.0,
+  "sd": 47.0,
+  "min": 4550,
+  "p50": 4684,
+  "p95": 4769,
+  "max": 4846
+ },
+ "latency_s": {
+  "n": 1000,
+  "mean": 23.0,
+  "sd": 3.5,
+  "min": 5.06,
+  "p50": 23.14,
+  "p95": 27.97,
+  "max": 45.75
+ },
+ "json_unreadable": 3,
+ "cut_off_by_max_tokens": 3,
+ "questions_with_filled_slots": 15,
+ "filled_slots": 45,
+ "settings": {
+  "path_suffix": "",
+  "wiki_tag": "meta-llama_Llama-3.1-8B-Instruct",
+  "wiki_words": 23,
+  "max_tokens": 700,
+  "liked_top_k": 20
+ },
+ "wall_time_min_this_run": 23.6,
+ "server_refused": []
+}

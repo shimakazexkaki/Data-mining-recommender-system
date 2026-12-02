@@ -1,0 +1,171 @@
+### qid val-02037
+### SYSTEM
+You are a music recommendation assistant. You help a listener discover artists they have never listened to before.
+### USER
+These are the artists this listener played most in 2024 (number of plays in brackets):
+- Aphex Twin [1201]
+- Anaal Nathrakh [810]
+- Animals as Leaders [748]
+- Pig Destroyer [688]
+- Nails [670]
+- Necrophagist [658]
+- Archspire [655]
+- Behemoth [623]
+- Discordance Axis [619]
+- Nine Inch Nails [547]
+- Aborted [495]
+- Ministry [455]
+- Atheist [429]
+- Squarepusher [420]
+- Cryptopsy [413]
+- Benga [373]
+- Cannibal Corpse [351]
+- Gorguts [350]
+- Human Remains [348]
+- Death [340]
+
+Below are 100 candidate artists. The listener has never listened to any of them. After a candidate's name you may see facts from MusicBrainz: type, area, birth or formation year, genres and main record labels. Some candidates also have up to 3 paths in a music knowledge graph. A path starts at the candidate and ends at an artist this listener plays (not always one of the top artists listed above), for example "A --[has member]--> B --[member of]--> C" means A has member B, and B is a member of C.
+C001 | Hundaes | New Zealand
+C002 | Affiance | group | genres: melodic metalcore | labels: Bullet Tooth
+C003 | ZONE | group, Japan, formed 1997 | genres: j-pop, pop rock | labels: Sony Records, KNOCKERS RECORDS, Sony Music Direct (Japan) Inc.
+C004 | All Pigs Must Die | group, United States, formed 2010 | genres: hardcore punk, crust punk, metalcore | labels: Southern Lord
+      path: All Pigs Must Die --[released on]--> label "Southern Lord" <--[released on]-- Nails
+C005 | Sam Day | person, United Kingdom | labels: NoCopyrightSounds, bitbird
+C006 | Eddie Benjamin | person, Australia | genres: contemporary r&b | labels: Epic, Vol 1 Records
+      path: Eddie Benjamin --[co-credited with]--> Sia
+C007 | Samson & Gert | group, Belgium, formed 1989 | genres: children's music | labels: Philips, Studio 100, Mercury Records
+C008 | Matty Wood$ | person
+C009 | Jamezy | person, United Kingdom | labels: DnB Allstars Records, Born Artists, thednbbase
+C010 | Team Me | group, Norway, formed 2010 | labels: Propeller Recordings, Hostess Entertainment Unlimited, Diger
+      path: Team Me --[released on]--> label "Hostess Entertainment Unlimited" <--[released on]-- Nine Inch Nails
+C011 | Tomas Skyldeberg | person | labels: Epidemic Sound, Tomas Skyldeberg
+C012 | 民謡クルセイダーズ | group, Japan, formed 2012 | genres: min'yō, world fusion | labels: Mais Um Discos
+C013 | Rogers | group, Germany, formed 2006 | labels: People Like You Records, Century Media, Warner
+      path: Rogers --[released on]--> label "Warner" <--[released on]-- Sia
+C014 | Crypsis | person, Zielona Góra | genres: hardstyle | labels: Minus Is More, A² Records, Cloud 9 Dance
+      path: Crypsis --[member of]--> Minus Militia
+      path: Crypsis --[co-credited with]--> Artifact --[co-credited with]--> D-Sturb
+      path: Crypsis --[co-credited with]--> Alex B --[co-credited with]--> Promo
+C015 | Tenue | group, A Guarda, formed 2016 | genres: neocrust, screamo | labels: Mërda Distro, Zegema Beach Records
+C016 | DK-Zero | group, Los Angeles | labels: Cleopatra
+C017 | Dead to Me | group, United States, formed 2003 | genres: punk, punk rock | labels: Fat Wreck Chords, Shield Recordings
+C018 | David Tomlinson | person, United Kingdom, born 1917 | labels: Buena Vista Records
+C019 | Igulfrid | person
+C020 | Hook n Sling | person, Australia | genres: house | labels: Spinnin’ Records, Ministry of Sound (Australia), Virgin
+      path: Hook n Sling --[co-credited with]--> Nico & Vinz --[co-credited with]--> Sia
+      path: Hook n Sling --[released on]--> label "Warner Music Australia" <--[released on]-- Aphex Twin
+      path: Hook n Sling --[released on]--> label "Hussle Recordings" <--[released on]-- Wiley
+C021 | Slackjaw | group, United States, formed 2018
+C022 | Brevin Kim | group, United States | labels: No Matter, Brevin Kim, Pack Records
+C023 | Sparkling | group, formed 2012 | labels: Moshi Moshi Records, Backseat, Popup-Records
+C024 | IISO
+C025 | Leon Bolier | person, Netherlands, born 1980 | genres: trance | labels: 2 Play, Streamlined Recordings, A State of Trance
+C026 | Sølv | person, United Kingdom | genres: alternative pop, alternative r&b, electronic, pop | labels: 717 Records, Solvent Records
+C027 | Gangstagrass | group, United States | genres: bluegrass, hip hop | labels: Rench Audio, Select-O-Hits
+C028 | Judah Earl | person, Kansas City
+C029 | Steph Strings | person
+C030 | Irwin Kostal | person, United States, born 1911 | labels: Walt Disney Records, Buena Vista Records, Forrell & Thomas, Inc.
+C031 | N2Deep | group, United States, formed 1990 | genres: hip hop, chicano rap, gangsta rap, west coast hip hop | labels: 40 Ounce Records, Profile, Swerve Records
+      path: N2Deep --[released on]--> label "Blow Up" <--[released on]-- Liquid
+C032 | Perry Blake | person, Ireland, born 1970 | labels: naïve, Moochin' About, Polydor
+      path: Perry Blake --[released on]--> label "Warner Music France" <--[released on]-- Gojira
+C033 | Richie Hawtin | person, Canada, born 1970 | genres: electronic, minimal techno, techno | labels: M_nus, Plus 8 Records Ltd., novamute
+      path: Richie Hawtin --[member of]--> Final Exposure --[has member]--> Joey Beltram
+      path: Richie Hawtin --[performs as]--> F.U.S.E. --[co-credited with]--> LFO
+      path: Richie Hawtin --[released on]--> label "DJ Magazine" <--[released on]-- Benga
+C034 | Laava | person, Brazil, born 1983 | labels: Club Tools
+C035 | Ludwig | person, California, born 1995 | labels: Mogul Records
+C036 | 4lienetic | person, Mumbai | genres: ambient, downtempo
+C037 | Faraj Suleiman | person, Palestine, born 1984 | labels: Two Gentlemen
+C038 | yeemz | person, Santa Monica | genres: indie folk, indie pop | labels: Harbour Records
+C039 | Jules Ahoi | person, Köln, born 2016 | labels: Moon Blvd, Embassy of Music
+C040 | Nachtblut | group, Germany, formed 2007 | genres: black metal, melodic black metal | labels: Napalm Records, Mort Productions, Scarecrow Records
+      path: Nachtblut --[released on]--> label "Mazzar Records" <--[released on]-- Behemoth
+C041 | Anilah | person, Canada
+C042 | Illum Sphere | person, United Kingdom | genres: outsider house, post-dubstep, techno | labels: Ninja Tune, Fat City, 3024
+      path: Illum Sphere --[released on]--> label "Tectonic" <--[released on]-- Benga
+      path: Illum Sphere --[released on]--> label "Beat Records" <--[released on]-- Aphex Twin
+      path: Illum Sphere --[released on]--> label "Bleep" <--[released on]-- Nightmares on Wax
+C043 | Sturmmann | labels: Synth-Me
+C044 | The Mamas | group, Stockholm, formed 2019 | genres: pop | labels: Universal Music AB, FEM. Sthlm
+C045 | HYPERTECHNO | other
+C046 | Gustavo Coutinho | person, Brazil | labels: Starbreeze Entertainment
+C047 | AYEON | person | labels: The Jazz Hop Café, College Music Records, peepee records
+C048 | Sir, Please | group, formed 2020
+C049 | Kiko Veneno | person, Spain, born 1952 | labels: RCA, Elemúsica, Altafonte
+C050 | Johnny Adams | person, United States, born 1932 | genres: r&b, soul, southern soul | labels: Rounder, Hep' Me Records, Atlantic
+C051 | JSPHYNX | person, London | labels: Sekito
+C052 | VAMPA | person | labels: VAMPA MUSIC, Deadbeats, Kannibalen Records
+      path: VAMPA --[released on]--> label "Big Beat" <--[released on]-- Sia
+C053 | Black Grass | person, United Kingdom | labels: Catskills Records, Inertia Recordings
+      path: Black Grass --[released on]--> label "Inertia Recordings" <--[released on]-- Sia
+C054 | Schnappi | character, Germany | labels: Polydor, Universal Music, Universal Music Domestic Division
+      path: Schnappi --[released on]--> label "Universal Music Russia" <--[released on]-- Marilyn Manson
+C055 | Carlos Paredes | person, Portugal, born 1925 | genres: fado, instrumental | labels: EMI, Edições Valentim de Carvalho, Decca Records
+C056 | Gary Lewis & the Playboys | group, United States, formed 1965 | genres: rock, pop, rock and roll | labels: Liberty, Capitol Records, SOFA - AV Catalog PS
+C057 | Close Counters | group, Melbourne | genres: broken beat, dance, electronic, house, jazz house | labels: HOLY SOUND, The Remedy Project
+C058 | Black Casino and the Ghost
+C059 | Jonathan Larson | person, United States, born 1960 | genres: musical | labels: Warner Bros. Records, DreamWorks Records, Masterworks
+C060 | A Change of Pace | group, United States, formed 2001 | genres: pop punk, pop screamo | labels: Immortal Records, Twilight Records
+      path: A Change of Pace --[released on]--> label "Immortal Records" <--[released on]-- Marilyn Manson
+C061 | Army of Anyone | group, United States, formed 2005 | genres: alternative rock, hard rock | labels: Firm Music, Prospect Park
+      path: Army of Anyone --[has member]--> Richard Patrick --[member of]--> Nine Inch Nails
+C062 | Carlos Puebla y sus Tradicionales | group, Cuba | labels: EGREM, Actual Records, Areito
+C063 | The Last Bison | group, United States, formed 2010 | labels: AntiFragile Music, Universal Republic Records, Republic Records
+C064 | Miho Hatori | person, United States, born 1970 | labels: Pioneer Works Press, Rykodisc, SPEEDSTAR
+      path: Miho Hatori --[released on]--> label "Rykodisc" <--[released on]-- Nine Inch Nails
+C065 | Kendra Logozar | person, United States | labels: Andante Piano
+C066 | eee gee | person, Denmark | labels: Future Classic, Tambourhinoceros
+C067 | Dave Thomas Junior | person, United States | labels: Always Alive Recordings, Nettwerk Music Group Inc.
+C068 | Mythos | group, Canada, formed 1995 | genres: new age | labels: Adagio Music Inc., Higher Octave Music, Round Table Records
+C069 | Dry Bread | group | labels: Numero Group
+C070 | Mascarpone | person, Montpellier | genres: techno | labels: Khoinix, Meteor Records, Meteors Recordings
+C071 | Tommy Sparks | person, Sweden | labels: Island, 1st Strike, Electric Eyeball
+      path: Tommy Sparks --[released on]--> label "Universal Island Records" <--[released on]-- Wiley
+C072 | Uli Jon Roth | person, Germany, born 1954 | genres: hard rock, heavy metal, neoclassical metal, psychedelic rock | labels: Steamhammer, UDR, AVALON
+      path: Uli Jon Roth --[released on]--> label "UDR" <--[released on]-- Ministry
+      path: Uli Jon Roth --[released on]--> label "Icarus Music" <--[released on]-- Behemoth
+C073 | Milkwish | person, Poland | genres: afro house, dance, deep house, edm, house | labels: Songspire Records, Anjunabeats, Kontor Records
+      path: Milkwish --[co-credited with]--> Tom Novy --[co-credited with]--> Roll Deep
+C074 | Uruk‐Hai | person, Austria, born 1999 | labels: Valgriind, A.M.F. Productions, Drama Company
+      path: Uruk‐Hai --[signed by]--> label "Vibrio Cholerae Records" <--[released on]-- Agathocles
+C075 | DJ Scot Project | person, Germany | genres: electronic, hard trance | labels: Overdose, Druck, Maddog
+      path: DJ Scot Project --[co-credited with]--> Derb --[co-credited with]--> DJ Isaac
+      path: DJ Scot Project --[released on]--> label "Positiva" <--[released on]-- Skepta
+      path: DJ Scot Project --[released on]--> label "Central Station" <--[released on]-- Critical Mass
+C076 | Billy Ze Kick et les Gamins en Folie | group, France, formed 1990 | labels: Shaman, M10 Records, Pudding
+C077 | 임영웅 | person, South Korea, born 1991 | genres: korean ballad
+C078 | Bucky | person, London
+C079 | Studio Pressure | person, United Kingdom, born 1972 | genres: jungle | labels: Certificate 18, Photek, Photek Productions
+C080 | Rigol | Italy | labels: Edizioni Leonardi S.R.L.
+C081 | Lindsay Ell | person, Canada, born 1989 | genres: country | labels: Stoney Creek Records, The Valory Music Co., Universal Music Canada
+      path: Lindsay Ell --[released on]--> label "Universal Music Canada" <--[released on]-- Nine Inch Nails
+C082 | Funeral Suits | group, Ireland, formed 2008 | labels: Rubyworks, Model Citizen Records
+C083 | Armen Miran | person, Los Angeles | labels: Hoomidaas, Earthly Delights, Forestrip Music
+C084 | Jan Metternich | person, Germany, born 2003
+C085 | Rauschhaus | person, Germany | genres: house, melodic house, melodic techno, progressive house | labels: Steyoyoke, Zaubermilch Records, Alula Tunes
+C086 | ixaras | person, Brisbane | labels: Anti-Dismal
+C087 | David Schwartz | person, United States | labels: Varèse Sarabande
+C088 | Brimstone | group, formed 2017 | labels: Brimstone Records, Cut Records, Fam's/Dub Store Records
+C089 | Paul SG | person, Austria | genres: drum and bass | labels: Jazzsticks Recordings, Soul Deep Exclusives, Good Looking Records
+      path: Paul SG --[released on]--> label "Innerground Records" <--[released on]-- DJ Zinc
+C090 | Scavenger Hunt | group, United States, formed 2013 | labels: Eskimo Recordings, RAGS
+C091 | Sjellos | person, Germany | genres: dark ambient | labels: Cryo Chamber
+C092 | James White and the Blacks | group, New York | labels: ZE Records, Modern Harmonic, Munster Records
+C093 | Bumblebeez | group, Australia, formed 2003 | labels: Modular Recordings, Geffen, Bang Gang 12Inches
+      path: Bumblebeez --[released on]--> label "Universal Music Australia" <--[released on]-- Nine Inch Nails
+C094 | Beady Belle | group, Norway, formed 1999 | genres: acid jazz, jazz | labels: Jazzland Recordings, Universal Classics, Universal Jazz
+C095 | For Giants | group, United States | genres: djent, instrumental, instrumental rock, progressive metal
+C096 | Rafferty | labels: KRAVENWORKS
+C097 | Clariloops
+C098 | Magnus Deus | since 2017
+C099 | LANNDS | person, Florida | labels: Run for Cover Records, 225 Records
+C100 | 000 | person, [Worldwide]
+
+Task: choose the 10 candidates this listener is most likely to start listening to, best first.
+Rules:
+- Use only candidate IDs from the list above (like C001). Choose 10 different IDs.
+- For each pick, give one short reason (at most 20 words).
+- Base your reasons on the information in this message and on what you reliably know. Do not invent facts.
+Reply with JSON only, in this format:
+{"ranking": [{"id": "C001", "reason": "..."}, ...]}

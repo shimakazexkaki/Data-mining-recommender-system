@@ -1,0 +1,12 @@
+{
+ "method": "b1",
+ "split": "val",
+ "questions_scored": 1000,
+ "questions_in_split": 3743,
+ "HR@10": 0.132,
+ "HR@10_ci95": 0.021,
+ "NDCG@10": 0.0665,
+ "unknown_qid": 0,
+ "not_a_candidate": 0,
+ "duplicate_items": 0
+}
