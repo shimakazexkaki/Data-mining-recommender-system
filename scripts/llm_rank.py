@@ -1,0 +1,409 @@
+"""llm_rank: the LLM recommenders B1, B2, B3, the main method, and the attributes-only ablation.
+
+Every method uses the SAME prompt template, the SAME 100 candidates in the SAME (shuffled) order, the same list of
+liked artists, the same LLM settings (llm_client.py) and the same output parsing. The only thing that changes is the
+information printed after each candidate's name:
+
+  b1     name only                                          (what the LLM knows by itself)
+  b2     name + MusicBrainz genres                          (coarse tags; ~35% of cold artists have any)
+  b3     name + a short LLM-written profile (wiki page)     (built first with b3_build_wiki.py)
+  attrs  name + type, area, start year, genres, top labels  (ablation: the main method without paths)
+  main   attrs + up to 3 KG paths from kg_paths_<split>.parquet (candidate -> ... -> an artist the user plays)
+
+Reads only data/inputs/ (and data/processed/ for the B3 wiki). Never reads data/answer_key/ or data/analysis/.
+
+Outputs (NAME = --name, default = the method; SPLIT = val | test):
+  outputs/llm_runs/NAME_SPLIT.jsonl          one record per LLM call (raw answer, usage, parse result). Appended as answers
+                                             arrive; running the same command again skips questions already answered
+                                             with the same prompt, so an interrupted run continues where it stopped.
+  outputs/predictions/NAME_SPLIT.jsonl       {qid, ranking[10 MBIDs], reasons[10]} for 06_evaluate.py / eval_subset.py
+  reports/llm_run_NAME_SPLIT.json            prompt / completion tokens, latency, parse failures, filled slots
+
+Parsing and filling rules (identical for every method):
+  - the answer should be {"ranking": [{"id": "C017", "reason": "..."}, ...]}; ids may also be written 17, "17", "C17"
+  - ids that are not on the list and repeated ids are dropped; at most 10 picks are kept
+  - if the JSON cannot be read, ids written as C### in the text are used in the order they appear
+  - if fewer than 10 valid picks remain, the list is filled with the remaining candidates in the order they were shown
+    (the shown order is the question's own random shuffle), and the filled slots get an empty reason
+
+usage:
+  dry run (no LLM; prints prompt-length estimates and saves an example prompt):
+    python scripts/llm_rank.py --method main --split val --limit 1000 --dry-run
+  run (vLLM):
+    python scripts/llm_rank.py --method main --split val --limit 1000 \
+        --base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct --workers 16
+  B3 needs the wiki first (see b3_build_wiki.py), then add --wiki-tag <tag> (default: derived from --model).
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import statistics
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+import requests
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rank_data as rd  # noqa: E402
+from famlib import extract_json  # noqa: E402
+from llm_client import ChatClient, LLMError  # noqa: E402
+
+PROMPT_VERSION = "rank-v1"
+METHODS = ("b1", "b2", "b3", "attrs", "main")
+K = 10
+
+SYSTEM = ("You are a music recommendation assistant. You help a listener discover artists they have never "
+          "listened to before.")
+
+INFO_NOTE = {
+    "b1": "",
+    "b2": " After a candidate's name you may see its genres from MusicBrainz.",
+    "b3": " After a candidate's name you may see a short profile of the artist.",
+    "attrs": (" After a candidate's name you may see facts from MusicBrainz: type, area, birth or formation year, "
+              "genres and main record labels."),
+    "main": (" After a candidate's name you may see facts from MusicBrainz: type, area, birth or formation year, "
+             "genres and main record labels. Some candidates also have up to 3 paths in a music knowledge graph. "
+             "A path starts at the candidate and ends at an artist this listener plays (not always one of the "
+             "top artists listed above), for example "
+             "\"A --[has member]--> B --[member of]--> C\" means A has member B, and B is a member of C."),
+}
+
+USER_TEMPLATE = """These are the artists this listener played most in 2024 (number of plays in brackets):
+{liked}
+
+Below are {n} candidate artists. The listener has never listened to any of them.{note}
+{candidates}
+
+Task: choose the {k} candidates this listener is most likely to start listening to, best first.
+Rules:
+- Use only candidate IDs from the list above (like C001). Choose {k} different IDs.
+- For each pick, give one short reason (at most 20 words).
+- Base your reasons on the information in this message and on what you reliably know. Do not invent facts.
+Reply with JSON only, in this format:
+{{"ranking": [{{"id": "C001", "reason": "..."}}, ...]}}"""
+
+
+# ---------------------------------------------------------------- prompt building
+def cid(i):
+    return f"C{i + 1:03d}"
+
+
+def attr_parts(a):
+    parts = []
+    t = (a.get("type") or "").lower()
+    head = [t] if t else []
+    if a.get("area"):
+        head.append(a["area"])
+    if a.get("begin_year"):
+        word = {"person": "born", "character": "since"}.get(t, "formed" if t in ("group", "orchestra", "choir") else "since")
+        head.append(f"{word} {a['begin_year']}")
+    if head:
+        parts.append(", ".join(head))
+    if a.get("genres"):
+        parts.append("genres: " + ", ".join(a["genres"][:5]))
+    if a.get("labels"):
+        parts.append("labels: " + ", ".join(a["labels"][:3]))
+    return parts
+
+
+def truncate_words(text, n):
+    w = text.split()
+    return text if len(w) <= n else " ".join(w[:n]) + " ..."
+
+
+def candidate_line(method, i, artist, attrs, paths, wiki, wiki_words):
+    a = attrs.get(artist, {})
+    name = (a.get("name") or "(name unknown)").replace("\n", " ")
+    line = f"{cid(i)} | {name}"
+    if method == "b2":
+        if a.get("genres"):
+            line += " | genres: " + ", ".join(a["genres"][:5])
+    elif method == "b3":
+        if artist in wiki:
+            line += " | " + truncate_words(wiki[artist].replace("\n", " "), wiki_words)
+    elif method in ("attrs", "main"):
+        for p in attr_parts(a):
+            line += " | " + p
+        if method == "main":
+            for t in paths[:3]:
+                line += "\n      path: " + t
+    return line
+
+
+def build_prompt(method, q, liked, attrs, paths, wiki, wiki_words):
+    liked_lines = [f"- {(attrs.get(a, {}).get('name') or '(name unknown)')} [{p}]" for a, p in liked] \
+        or ["- (no artist with 5 or more plays in 2024)"]
+    cands = [candidate_line(method, i, c, attrs, paths.get((q["qid"], c), []), wiki, wiki_words)
+             for i, c in enumerate(q["candidates"])]
+    user = USER_TEMPLATE.format(liked="\n".join(liked_lines), n=len(q["candidates"]), note=INFO_NOTE[method],
+                                candidates="\n".join(cands), k=K)
+    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
+
+
+def prompt_sha(msgs):
+    return hashlib.sha1(json.dumps(msgs, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
+
+
+# ---------------------------------------------------------------- answer parsing
+_ID = re.compile(r"\s*[Cc]?\s*0*(\d{1,3})\s*")
+
+
+def to_index(raw, n):
+    if isinstance(raw, bool):
+        return None
+    if isinstance(raw, int):
+        k = raw
+    elif isinstance(raw, str):
+        m = _ID.fullmatch(raw) or re.match(r"\s*[Cc](\d{3})\b", raw)  # also "C017 | Name"
+        if not m:
+            return None
+        k = int(m.group(1))
+    else:
+        return None
+    return k - 1 if 1 <= k <= n else None
+
+
+def parse_answer(text, n):
+    """-> (json_ok, picks[list of indexes], reasons[list of str])"""
+    d = extract_json(text)
+    items = None
+    if isinstance(d, dict):
+        items = d.get("ranking")
+        if not isinstance(items, list):
+            items = next((v for v in d.values() if isinstance(v, list)), None)
+    picks, reasons, seen = [], [], set()
+    if items is not None:
+        for it in items:
+            if isinstance(it, dict):
+                raw = it.get("id", it.get("ID", it.get("candidate")))
+                reason = it.get("reason") or ""
+            else:
+                raw, reason = it, ""
+            k = to_index(raw, n)
+            if k is None or k in seen:
+                continue
+            seen.add(k)
+            picks.append(k)
+            reasons.append(str(reason)[:400])
+            if len(picks) == K:
+                break
+        return True, picks, reasons
+    for m in re.finditer(r"\b[Cc](\d{3})\b", text or ""):  # unreadable JSON: take C### ids in order
+        k = int(m.group(1)) - 1
+        if 0 <= k < n and k not in seen:
+            seen.add(k)
+            picks.append(k)
+            reasons.append("")
+            if len(picks) == K:
+                break
+    return False, picks, reasons
+
+
+def fill(picks, reasons, n):
+    picks, reasons = list(picks), list(reasons)
+    for i in range(n):
+        if len(picks) >= K:
+            break
+        if i not in picks:
+            picks.append(i)
+            reasons.append("")
+    return picks, reasons
+
+
+# ---------------------------------------------------------------- helpers
+def count_tokens_vllm(base_url, model, msgs):
+    """Exact prompt length from a vLLM server (POST /tokenize with the chat template). None if unavailable."""
+    root = re.sub(r"/v1/?$", "", base_url.rstrip("/"))
+    try:
+        r = requests.post(f"{root}/tokenize", json={"model": model, "messages": msgs}, timeout=60)
+        if r.status_code == 200:
+            return r.json().get("count")
+    except requests.RequestException:
+        pass
+    return None
+
+
+def stats(xs):
+    xs = [x for x in xs if x is not None]
+    if not xs:
+        return None
+    xs = sorted(xs)
+    return {"n": len(xs), "mean": round(statistics.mean(xs), 1), "sd": round(statistics.pstdev(xs), 1),
+            "min": xs[0], "p50": xs[len(xs) // 2], "p95": xs[min(len(xs) - 1, int(len(xs) * 0.95))], "max": xs[-1]}
+
+
+def main():
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except Exception:
+        pass
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--method", required=True, choices=METHODS)
+    ap.add_argument("--split", required=True, choices=["val", "test"])
+    ap.add_argument("--root", default=".", help="HW3 folder (default: current folder)")
+    ap.add_argument("--limit", type=int, default=None,
+                    help="only the first N questions in a fixed random order (same N questions for every method)")
+    ap.add_argument("--name", default=None, help="name used in output files (default: the method)")
+    ap.add_argument("--base-url")
+    ap.add_argument("--model")
+    ap.add_argument("--api-key-env", default=None)
+    ap.add_argument("--workers", type=int, default=None, help="parallel requests (default 1 for Ollama, 16 otherwise)")
+    ap.add_argument("--max-tokens", type=int, default=700, help="maximum answer length")
+    ap.add_argument("--path-suffix", default="", help="'' = strict KG paths (main), '_date' = date-filter paths")
+    ap.add_argument("--wiki-tag", default=None, help="B3: which wiki file (data/processed/wiki_<tag>.jsonl)")
+    ap.add_argument("--wiki-words", type=int, default=30, help="B3: keep at most this many words of each profile")
+    ap.add_argument("--allow-missing-wiki", action="store_true")
+    ap.add_argument("--dry-run", action="store_true", help="build prompts only; no LLM calls")
+    ap.add_argument("--count-tokens", action="store_true",
+                    help="with --dry-run and --base-url: exact token counts of 50 prompts from the vLLM server")
+    args = ap.parse_args()
+    if not args.dry_run and not (args.base_url and args.model):
+        ap.error("--base-url and --model are required unless --dry-run")
+
+    R, name = args.root, args.name or args.method
+    t_start = time.time()
+    qs = rd.select_questions(rd.load_questions(R, args.split), args.limit)
+    liked = rd.load_liked(R, [q["user_id"] for q in qs])
+    need = {c for q in qs for c in q["candidates"]} | {a for v in liked.values() for a, _ in v}
+    attrs = rd.load_attrs(R, need)
+    paths = rd.load_paths(R, args.split, [q["qid"] for q in qs], args.path_suffix) if args.method == "main" else {}
+    wiki, wiki_tag = {}, None
+    if args.method == "b3":
+        wiki_tag = args.wiki_tag or (re.sub(r"[^A-Za-z0-9._-]+", "_", args.model) if args.model else None)
+        if not wiki_tag:
+            ap.error("B3 needs --wiki-tag (or --model, from which the tag is derived)")
+        wiki = rd.load_wiki(R, wiki_tag)
+        cands = {c for q in qs for c in q["candidates"]}
+        missing = len(cands - wiki.keys())
+        print(f"B3 wiki '{wiki_tag}': {len(cands) - missing}/{len(cands)} candidates have a profile", flush=True)
+        if missing and missing > 0.01 * len(cands) and not args.allow_missing_wiki:
+            sys.exit("too many candidates without a profile: run b3_build_wiki.py first with the same --limit/--split "
+                     "(or pass --allow-missing-wiki)")
+
+    prompts = {q["qid"]: build_prompt(args.method, q, liked.get(q["user_id"], []), attrs, paths, wiki, args.wiki_words)
+               for q in qs}
+    shas = {qid: prompt_sha(m) for qid, m in prompts.items()}
+    approx = [rd.approx_tokens(m[0]["content"] + m[1]["content"]) for m in prompts.values()]
+    print(f"{name} | {args.split} | {len(qs)} questions | approx. prompt tokens {stats(approx)}", flush=True)
+
+    os.makedirs(f"{R}/outputs/llm_runs", exist_ok=True)
+    os.makedirs(f"{R}/outputs/predictions", exist_ok=True)
+    os.makedirs(f"{R}/reports", exist_ok=True)
+    if args.dry_run:
+        ex = f"{R}/outputs/llm_runs/{name}_{args.split}.example_prompt.txt"
+        first = prompts[qs[0]["qid"]]
+        with open(ex, "w", encoding="utf-8") as f:
+            f.write(f"### qid {qs[0]['qid']}\n### SYSTEM\n{first[0]['content']}\n### USER\n{first[1]['content']}\n")
+        print(f"example prompt -> {ex}")
+        if args.count_tokens and args.base_url and args.model:
+            counts = [count_tokens_vllm(args.base_url, args.model, prompts[q["qid"]]) for q in qs[:50]]
+            print(f"exact prompt tokens (first 50, from the server): {stats(counts)}")
+        return
+
+    out_runs = f"{R}/outputs/llm_runs/{name}_{args.split}.jsonl"
+    done = {}
+    if os.path.exists(out_runs):
+        with open(out_runs, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if r.get("error") is None and r.get("prompt_sha1") == shas.get(r.get("qid")):
+                    done[r["qid"]] = r
+    todo = [q for q in qs if q["qid"] not in done]
+    workers = args.workers or (1 if ":11434" in args.base_url else 16)
+    client = ChatClient(args.base_url, args.model, args.api_key_env)
+    print(f"{len(done)} already answered, {len(todo)} to ask, {workers} in parallel -> {out_runs}", flush=True)
+
+    def ask(q):
+        msgs = prompts[q["qid"]]
+        rec = dict(qid=q["qid"], name=name, method=args.method, split=args.split, prompt_version=PROMPT_VERSION,
+                   prompt_sha1=shas[q["qid"]], model=args.model, approx_prompt_tokens=rd.approx_tokens(
+                       msgs[0]["content"] + msgs[1]["content"]))
+        try:
+            r = client.chat(msgs, max_tokens=args.max_tokens)
+            ok, picks, reasons = parse_answer(r["text"], len(q["candidates"]))
+            rec.update(text=r["text"], usage=r["usage"], latency_s=r["latency_s"], finish_reason=r["finish_reason"],
+                       model_reported=r["model_reported"], error=None, json_ok=ok, n_valid=len(picks),
+                       picks=picks, reasons=reasons)
+        except LLMError as e:
+            rec.update(text=None, error=str(e))
+        return rec
+
+    t0, n_err = time.time(), 0
+    with open(out_runs, "a", encoding="utf-8") as f:
+        def save(rec):
+            rec["time"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            f.flush()
+            if rec["error"] is None:
+                done[rec["qid"]] = rec
+
+        if todo:  # one call first, so a wrong address or model name stops the run right away
+            first = ask(todo[0])
+            save(first)
+            if first["error"]:
+                sys.exit(f"the first call failed, nothing else was sent:\n  {first['error']}")
+            print(f"first answer ({first['latency_s']} s, {first['n_valid']} valid ids): "
+                  f"{(first['text'] or '')[:300]}", flush=True)
+        with ThreadPoolExecutor(workers) as ex:
+            futs = [ex.submit(ask, q) for q in todo[1:]]
+            for i, fu in enumerate(as_completed(futs), 2):
+                rec = fu.result()
+                save(rec)
+                n_err += rec["error"] is not None
+                if i % 50 == 0 or i == len(todo):
+                    el = time.time() - t0
+                    print(f"  {i}/{len(todo)} done, {n_err} failed, {el / 60:.1f} min so far, "
+                          f"~{el / i * (len(todo) - i) / 60:.1f} min left", flush=True)
+
+    # predictions (only questions with a successful answer for the current prompt)
+    pred_path = f"{R}/outputs/predictions/{name}_{args.split}.jsonl"
+    n_pred, n_filled_q, n_filled_slots = 0, 0, 0
+    with open(pred_path, "w", encoding="utf-8") as f:
+        for q in qs:
+            r = done.get(q["qid"])
+            if r is None:
+                continue
+            picks, reasons = fill(r["picks"], r["reasons"], len(q["candidates"]))
+            n_filled_slots += K - r["n_valid"]
+            n_filled_q += r["n_valid"] < K
+            f.write(json.dumps({"qid": q["qid"], "ranking": [q["candidates"][i] for i in picks],
+                                "reasons": reasons}, ensure_ascii=False) + "\n")
+            n_pred += 1
+
+    recs = [done[q["qid"]] for q in qs if q["qid"] in done]
+    usage = [r.get("usage") or {} for r in recs]
+    summary = {
+        "name": name, "method": args.method, "split": args.split, "model": args.model,
+        "prompt_version": PROMPT_VERSION, "limit": args.limit, "questions": len(qs), "answered": n_pred,
+        "missing": len(qs) - n_pred,
+        "prompt_tokens": stats([u.get("prompt_tokens") for u in usage]),
+        "completion_tokens": stats([u.get("completion_tokens") for u in usage]),
+        "approx_prompt_tokens": stats(approx),
+        "latency_s": stats([r.get("latency_s") for r in recs]),
+        "json_unreadable": sum(not r["json_ok"] for r in recs),
+        "cut_off_by_max_tokens": sum(r.get("finish_reason") == "length" for r in recs),
+        "questions_with_filled_slots": n_filled_q, "filled_slots": n_filled_slots,
+        "settings": {"path_suffix": args.path_suffix, "wiki_tag": wiki_tag, "wiki_words": args.wiki_words,
+                     "max_tokens": args.max_tokens, "liked_top_k": rd.LIKED_TOP_K},
+        "wall_time_min_this_run": round((time.time() - t_start) / 60, 1),
+        "server_refused": client.dropped,
+    }
+    with open(f"{R}/reports/llm_run_{name}_{args.split}.json", "w", encoding="utf-8") as f:
+        json.dump(summary, f, indent=1, ensure_ascii=False)
+    print(json.dumps({k: summary[k] for k in ("answered", "missing", "json_unreadable", "questions_with_filled_slots",
+                                              "prompt_tokens")}, ensure_ascii=False))
+    print(f"predictions -> {pred_path}")
+    if summary["missing"]:
+        print(f"{summary['missing']} questions have no answer yet; run the same command again to retry only those")
+    scorer = "eval_subset.py" if args.limit else "06_evaluate.py"
+    print(f"score it: python scripts/{scorer} . {args.split} {pred_path} {name}")
+
+
+if __name__ == "__main__":
+    main()
