@@ -8,7 +8,7 @@
 
 ### 現在要做的事
 
-用 Llama-3.1-8B-Instruct 跑「LLM 認識冷門歌手的比例」：749 個名字，在 4090 上用 vLLM 跑只要幾分鐘。指令在第 2 節。
+LLM 熟悉度測試、B1–B4、主方法都已經在 validation 的前 1,000 題上跑過，實驗內容、結果和結論在**第 3 節**（2026-12-02 更新）。接下來是：組內確認主方法版本 → 跑完整 validation → test 跑一次 → 推薦理由幻覺率人工檢查 → 切片分析 → 寫報告。指令在 3.5 節。
 
 ### 三條規則：違反任何一條，結果就不能用
 
@@ -101,13 +101,14 @@ python scripts/06_evaluate.py . val outputs/predictions/<方法>_val.jsonl <方�
 
 四個方法共用 `scripts/llm_rank.py`。prompt 的其他部分完全一樣（使用者播放次數前 20 名的歌手和次數、100 位候選、輸出格式），只差在每位候選後面附上什麼：
 
-| `--method` | 候選附上的資訊 | prompt 長度（全部 validation，估計） |
+| `--method` | 候選附上的資訊 | prompt 長度（val 前 1,000 題實測平均） |
 |---|---|---|
-| `b1` | 只有名字 | 約 800 tokens |
-| `b2` | 名字＋MusicBrainz genres | 約 1,200 |
-| `b3` | 名字＋LLM 寫的歌手簡介（要先跑 `b3_build_wiki.py`） | 看 `--wiki-words` |
-| `attrs` | 名字＋類型、地區、出道年、genres、主要廠牌。也就是主方法拿掉路徑，給 ablation 用 | 約 2,800 |
-| `main` | `attrs` 的內容＋最多 3 條 KG 路徑 | 約 3,700（最長約 7,000） |
+| `b1` | 只有名字 | 1,075 tokens |
+| `b2` | 名字＋MusicBrainz genres | 1,445 |
+| `b3` | 名字＋LLM 寫的歌手簡介，每段截到 `--wiki-words 23` 個字（要先跑 `b3_build_wiki.py`） | 4,245 |
+| `attrs` | 名字＋類型、地區、出道年、genres、主要廠牌。也就是主方法拿掉路徑，給 ablation 用 | 3,032 |
+| `main` | `attrs` 的內容＋最多 3 條 KG 路徑 | 4,081（最長 6,906） |
+| `main --hint --order kg` | 同上，再加路徑使用說明、候選依 KG 分數排序。**暫定的最終主方法**（3.1 實驗 6） | 4,179 |
 
 ```bash
 B="--base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct"
@@ -121,10 +122,11 @@ python scripts/llm_rank.py --method b1    --split val --limit 1000 $B
 python scripts/llm_rank.py --method b2    --split val --limit 1000 $B
 python scripts/llm_rank.py --method attrs --split val --limit 1000 $B
 python scripts/llm_rank.py --method main  --split val --limit 1000 $B
+python scripts/llm_rank.py --method main  --split val --limit 1000 --hint --order kg $B   # -> main_hint_kgorder
 
-# B3：先替這 1,000 題的候選生簡介（約 5.6 萬位歌手），再推薦
+# B3：先替這 1,000 題的候選生簡介（約 5.6 萬位歌手），再推薦。--wiki-words 23 是對齊主方法長度選出來的
 python scripts/b3_build_wiki.py --splits val --limit 1000 $B
-python scripts/llm_rank.py --method b3 --split val --limit 1000 $B
+python scripts/llm_rank.py --method b3 --split val --limit 1000 --wiki-words 23 $B
 
 # 2. 評分子集；--compare 對同一批題目做 paired bootstrap，看差距是不是顯著
 python scripts/eval_subset.py . val outputs/predictions/main_val.jsonl main
@@ -141,7 +143,7 @@ python scripts/eval_subset.py . val outputs/predictions/main_val.jsonl main --co
   - 不加 `--name` 時，輸出名稱會自動變成 `main_hint`、`main_kgorder` 或 `main_hint_kgorder`，不會蓋掉原本的 `main`。
 - **診斷**：`python scripts/diagnose_picks.py . val b1 b2 b3 attrs main kg_only1000 b4_1000` 會列出每個方法選的 10 位裡有幾成有 KG 路徑、有沒有偏好排在前面的候選，以及「答案有路徑／沒有路徑」兩種題目各自的 HR@10。
 - 模型沒選滿 10 個，或給了不存在、重複的 ID 時，用該題剩下的候選依顯示順序補滿；補了幾格記在報告的 `filled_slots`。
-- **prompt 長度的公平性（±500 tokens）**：真正的 token 數看 `reports/llm_run_<name>_<split>.json` 的 `prompt_tokens`（伺服器回報的）。B3 用 `--wiki-words`（每段簡介留幾個字，預設 30）調到和主方法的平均差 500 以內。B1、B2、`attrs` 本來就比較短，因為它們手上只有名字或 genres，這是方法本身的差別，報告裡要寫明。
+- **prompt 長度的公平性（±500 tokens）**：真正的 token 數看 `reports/llm_run_<name>_<split>.json` 的 `prompt_tokens`（伺服器回報的）。B3 用 `--wiki-words`（每段簡介留幾個字，預設 30）調到和主方法的平均差 500 以內，**已選定 23**（3.1 的 prompt 長度表）。B1、B2、`attrs` 本來就比較短，因為它們手上只有名字或 genres，這是方法本身的差別，報告裡要寫明。
 - **B3 的簡介**存在 `data/processed/wiki_<tag>.jsonl`（tag 預設由 `--model` 產生）。這是方法自己只從 `data/inputs/` 產生的檔案，方法可以讀。全部 validation＋test 有 102,706 位歌手，檔案會超過 50 MB，所以已加進 `.gitignore`，不 commit。
 - **test 只跑一次**：所有設定在 validation 定案後，同樣的指令把 `--split val` 換成 `--split test`、拿掉 `--limit`，再用 `06_evaluate.py` 評分。B3 要先跑 `b3_build_wiki.py --splits test`。
 
@@ -165,10 +167,10 @@ python scripts/06_evaluate.py . val outputs/predictions/b4_val.jsonl b4
 
 - **方法**：item-item 共同收聽。候選 c 的分數是「每位聽過 c 的人 v，和這位使用者共同聽過的歌手 a 的總和」，每個 a 除以 |a|^α（壓低很多人聽的歌手），每個 v 除以 |v|^β（壓低聽了上千位歌手的人）。另一種 `--algo userknn`（只看最像他的 k 個人）也在調參範圍內，結果比較差。
 - **validation 選出的設定**：binary、α = 1.5、β = 2.0，HR@10 0.716、NDCG@10 0.480。這是拿來調參的分數，會稍微偏高；test 才是正式成績。
-- **比 KG-only（0.358）高很多**：每位候選 2024 年都有 3–22 位聽眾，所以「和他口味像的人聽過誰」是很強的訊號。在 validation 上把 KG 路徑分數加到 B4 上，HR@10 只從 0.716 到 0.719。寫報告時要面對這一點，見第 3 節「接下來要做」。
+- **比 KG-only（0.358）高很多**：每位候選 2024 年都有 3–22 位聽眾，所以「和他口味像的人聽過誰」是很強的訊號。在 validation 上把 KG 路徑分數加到 B4 上，HR@10 只從 0.716 到 0.719。寫報告時要面對這一點，見 3.2 節。
 - 要和 LLM 方法在同一批題目上比較：`python scripts/b4_cf_rank.py --split val --limit 1000 --name b4_1000`，再用 `eval_subset.py --compare`。
 
-## 3. 進度
+## 3. 進度與實驗結果
 
 ### 已完成
 
@@ -181,35 +183,190 @@ python scripts/06_evaluate.py . val outputs/predictions/b4_val.jsonl b4
 | KG | 歌手關係、共同掛名、廠牌；嚴格時間過濾後，沒有任何一條 2025 年以後的邊；樞紐門檻在 validation 上調過 | `kg01`–`kg03`、`kg06` |
 | 路徑 | 每題每位候選最多 3 條、2 跳以內。21.8% 的候選有路徑；答案有路徑的比例是錯誤選項的 2.3 倍 | `kg04`、`kg05` |
 | 非 LLM 的強基準線 | 只用路徑分數排序，val HR@10 0.358。LLM 方法要贏過它，才能說 LLM 帶來額外價值 | `kg05`、`kg_only_rank` |
-| B4：協同過濾 | item-item 共同收聽，設定在 validation 上選：val HR@10 0.716、NDCG@10 0.480 | `b4_cf_rank`、`b4_tune_on_validation` |
-| B1–B3、主方法的程式 | 已用假的 LLM 伺服器測過整條流程（解析、補位、續跑、評分） | `llm_rank`、`b3_build_wiki` |
-| LLM 熟悉度測試的準備 | 749 個名字的題組、MusicBrainz 標準答案、呼叫和評分程式，已用假的 LLM 伺服器測過整條流程 | `fam01`–`fam03`、`llm_client.py` |
+| LLM 熟悉度測試 | Llama 能「驗證為認識」的冷門歌手只有 9.0%（熱門 57.0%）；答案和錯誤選項的認識程度沒有顯著差別（3.1 實驗 1） | `fam01`–`fam03` |
+| B4：協同過濾 | item-item 共同收聽，設定在完整 validation 上選：HR@10 0.716、NDCG@10 0.480（3.1 實驗 2） | `b4_cf_rank`、`b4_tune_on_validation` |
+| B1–B3、attrs、主方法 | **只跑了 validation 前 1,000 題。** 主方法顯著勝過其他 LLM 方法，但輸給 KG-only 和 B4（3.1 實驗 3–6） | `llm_rank`、`b3_build_wiki` |
+| 主方法 prompt 改版 | `--hint --order kg` 最好：HR@10 0.252、NDCG@10 0.170，仍顯著輸給 KG-only（3.1 實驗 6） | `llm_rank` |
 
-### 還沒做
+### 3.1 實驗紀錄（2026-12-02）
+
+- 全部在 **validation** 上做，test 完全沒碰。
+- LLM 方法都只跑了 **validation 前 1,000 題**（`--limit 1000`，每個方法、每個基準線都是同一批題目）。
+- 模型與解碼設定見第 1 節（Llama-3.1-8B-Instruct、BF16、vLLM、temperature 0）。
+- 每個數字在 `reports/` 都有對應的檔案，括號裡寫的就是檔名。
+
+**實驗 1：LLM 熟悉度測試**（`reports/llm_familiarity_llama3.1-8b-vllm.md`）
+
+目的：確認「LLM 不認識冷門歌手」這個前提。749 個名字只給名字，請 Llama 說出類型、國家、作品、相關歌手，再對照 MusicBrainz 驗證。說得出至少一個真的作品名或真的相關歌手，才算「驗證為認識」。
+
+| 組別 | 題數 | 說認識 | 驗證為認識 |
+|---|---|---|---|
+| 冷門候選 | 599 | 59.8% | **9.0%**（95% CI 7.0–11.6%） |
+| 熱門 | 100 | 83.0% | 57.0% |
+| 假名字 | 50 | 12.0% | 0% |
+
+- 冷門歌手「說認識」的回答中，84.9% 查不到佐證：說不出可查證的細節，或是編造。
+- 越熱門越認識：冷門裡 3–5 位聽眾的只有 3.7%，15–22 位的 12.8%。
+- 同一題的答案 vs 錯誤選項：驗證為認識 10.0% vs 8.5%，差 +1.5 個百分點，95% CI −3.2 到 +6.2，不顯著。所以 B1 沒辦法靠「認不認識」猜到答案。
+
+**實驗 2：B4 調參**（`reports/b4_tuning_val.md`）
+
+在完整 validation（3,743 題）上試了 62 組設定：item-kNN 50 組、user-kNN 12 組。
+
+- 最好的是 item-kNN、binary、α 1.5、β 2.0：HR@10 0.716、NDCG@10 0.480。這個分數是拿來調參的，會稍微偏高。
+- user-kNN 最好只有 0.625（用全部使用者）。
+- 把 KG 路徑分數加到 B4 上，HR@10 只從 0.716 到 0.719。
+- 依喜歡的歌手數把使用者分成三組，B4 在每一組都遠勝 KG-only（0.69–0.75 vs 0.33–0.39）。
+
+**實驗 3：五個 LLM 方法 vs 基準線**（`reports/eval_subset_*_val.json`）
+
+| 方法 | 候選附上的資訊 | HR@10 | NDCG@10 |
+|---|---|---|---|
+| Random（完整 val） | — | 0.103 | 0.046 |
+| MostPop（完整 val） | — | 0.110 | 0.051 |
+| B3 | LLM 寫的簡介（23 字） | 0.116 | 0.059 |
+| B1 | 只有名字 | 0.132 | 0.067 |
+| attrs | 類型、地區、年份、genres、廠牌 | 0.151 | 0.075 |
+| B2 | genres | 0.174 | 0.094 |
+| 主方法 `main` | attrs＋KG 路徑 | 0.214 | 0.119 |
+| 主方法 `main_hint_kgorder` | 同上＋路徑說明＋依 KG 分數排序 | **0.252** | **0.170** |
+| KG-only（不用 LLM） | 路徑分數加總排序 | 0.360 | 0.234 |
+| B4（不用 LLM） | 協同過濾 | 0.721 | 0.482 |
+
+1,000 題的 HR@10 95% 信賴區間約 ±0.02–0.03，所以方法之間要用下一個實驗的配對比較判斷。
+
+**實驗 4：配對比較**（`reports/eval_subset_*_vs_*.json`）
+
+做法是 paired bootstrap：同一批 1,000 題，重抽 2,000 次。信賴區間不包含 0，就代表差距不太可能是運氣。最後一欄是「這邊猜中、對方沒中」和「對方猜中、這邊沒中」的題數。
+
+| 比較 | HR@10 差 | 95% CI | NDCG@10 差 | 這邊中／對方中 |
+|---|---|---|---|---|
+| main vs B1 | +0.082 | [0.053, 0.114] | +0.053 | 161／79 |
+| main vs B2 | +0.040 | [0.011, 0.071] | +0.026 | 147／107 |
+| main vs B3 | +0.098 | [0.071, 0.129] | +0.061 | 169／71 |
+| main vs attrs（路徑的 ablation） | +0.063 | [0.034, 0.094] | +0.045 | 152／89 |
+| B2 vs B1 | +0.042 | [0.015, 0.072] | +0.027 | 129／87 |
+| B3 vs B1 | −0.016 | [−0.042, 0.011] | −0.008 | 85／101 |
+| attrs vs B2 | −0.023 | [−0.049, 0.003] | −0.019（CI [−0.033, −0.005]） | 84／107 |
+| main vs KG-only | −0.146 | [−0.179, −0.113] | −0.114 | 75／221 |
+| main_hint_kgorder vs KG-only | −0.108 | [−0.138, −0.080] | −0.063 | 59／167 |
+| main vs B4 | −0.507 | [−0.542, −0.470] | −0.362 | 47／554 |
+
+**實驗 5：主方法為什麼輸給 KG-only**（`reports/diagnose_picks_val.md`）
+
+| 版本 | HR@10 | 選的 10 位裡有路徑的比例 | 答案有路徑的題（496 題） | 答案沒路徑的題（504 題） |
+|---|---|---|---|---|
+| B1（對照） | 0.132 | 26% | 0.167 | 0.097 |
+| main | 0.214 | 54% | 0.363 | 0.067 |
+| main_hint | 0.219 | 59% | 0.393 | 0.048 |
+| main_kgorder | 0.248 | 69% | 0.454 | 0.046 |
+| main_hint_kgorder | 0.252 | 74% | 0.472 | 0.036 |
+| KG-only | 0.360 | 92% | 0.714 | 0.012 |
+
+- **原版主方法有將近一半的名額給了沒有路徑的候選。** 答案有路徑的題目它只猜中 0.363，KG-only 是 0.714，差距主要在這裡。
+- **沒有位置偏好**：原版選中的候選落在題目原始順序前 10 位的比例是 8%，約等於隨機的 10%。
+- **LLM 換掉 KG 的前 10 名，大多換錯。** 和 KG-only 的前 10 名比：
+
+| 版本 | 每題換掉幾位 | 換進來的猜中 | 換出去的錯失 | 淨 |
+|---|---|---|---|---|
+| main | 7.0 | 75 題 | 221 題 | −146 |
+| main_hint_kgorder | 5.8 | 59 題 | 167 題 | −108 |
+
+  就算候選已經照 KG 分數排好、也告訴模型排序的意思，它每題還是換掉約 6 位，換錯的比換對的多將近 3 倍。
+
+- 連只有名字的 B1，也是答案有路徑時比較容易猜中。有路徑的歌手可能和使用者聽的圈子比較近。
+
+**實驗 6：主方法的 prompt 改版**（同一批 1,000 題，`reports/llm_run_main*_val.json`）
+
+| 版本 | 改了什麼 | HR@10 | NDCG@10 |
+|---|---|---|---|
+| `main` | 原版：候選照題目的隨機順序 | 0.214 | 0.119 |
+| `main_hint` | `--hint`：加一段怎麼用路徑的說明 | 0.219 | 0.128 |
+| `main_kgorder` | `--order kg`：候選依 KG 分數排序，並說明排序的意思 | 0.248 | 0.170 |
+| `main_hint_kgorder` | 兩個都加 | **0.252** | **0.170** |
+
+- 說明本身幾乎沒用，排序有用。
+- 暫定最終主方法是 `main_hint_kgorder`。報告要寫出這個調整過程；其他三版留著當 ablation，只需要 1,000 題的結果。
+
+**prompt 長度與執行狀況**（`reports/llm_run_*_val.json`，伺服器回報的 token 數）
+
+| name | 平均 prompt tokens | 平均回答 tokens | JSON 讀不懂 | 沒選滿 10 個的題數／補的格數 | 平均延遲（16 題同時送） |
+|---|---|---|---|---|---|
+| b1 | 1,075 | 287 | 3 | 9／25 | 7.8 秒 |
+| b2 | 1,445 | 267 | 3 | 15／35 | 8.8 秒 |
+| b3 | 4,245 | 298 | 3 | 15／45 | 23.0 秒 |
+| attrs | 3,032 | 264 | 2 | 19／59 | 14.4 秒 |
+| main | 4,081 | 275 | 6 | 87／242 | 20.2 秒 |
+| main_hint | 4,155 | 267 | 7 | 113／340 | 20.3 秒 |
+| main_kgorder | 4,105 | 273 | 3 | 14／32 | 20.8 秒 |
+| main_hint_kgorder | 4,179 | 265 | 13 | 13／27 | 19.7 秒 |
+
+- **±500 tokens 公平性**：B3（4,245）和主方法 `main_hint_kgorder`（4,179）只差 66。B3 的 `--wiki-words 23` 是用 vLLM 的精確 token 數試 21／23／25 字後選出來的。
+- B1、B2、attrs 本來就比較短，因為它們手上只有名字、genres 或屬性。這是方法本身的差別，報告裡要寫明。
+- **JSON 讀不懂的回答，全部都是超過 700 tokens 被截斷的**，最多 1.3%。
+- **原版 `main` 和 `main_hint` 有 9–11% 的題目沒選滿 10 個有效的 ID。** 程式用剩下的候選照顯示順序補滿，等於隨機補了 2.4–3.4% 的格子。依 KG 排序之後降到約 1.4%。
+- B3 的簡介：1,000 題的 56,441 位候選中，56,435 位有簡介；沒有的 6 位在 prompt 裡只顯示名字。
+
+### 3.2 目前的結論（寫報告用）
+
+1. **Llama-3.1-8B 幾乎不認識冷門歌手。** 驗證為認識只有 9%，只給名字（B1）或 LLM 自己寫的簡介（B3）都只比亂猜好一點；B3 甚至沒有比 B1 好。
+2. **在 LLM 方法之間，把 KG 路徑交給 LLM 是最好的資料處理方式。** 主方法顯著勝過 B1、B2、B3、attrs；拿掉路徑（attrs）會顯著變差（−0.063）。
+3. **但 8B 的 LLM 用路徑的效果，不如直接加總路徑分數。** 它太少選有路徑的候選，而且常推翻 KG 的排序。說明怎麼用、幫它排好序都有幫助，最好的版本仍顯著輸給 KG-only（0.252 vs 0.360）。
+4. **有其他使用者的聽歌紀錄時，協同過濾（B4）遠勝所有方法**，KG 加到 B4 上幾乎沒有幫助。主方法的價值要放在兩點：不需要其他使用者的紀錄，以及能給推薦理由（幻覺率還沒檢查）。
+5. **genres 有幫助**（B2 顯著勝過 B1）。多給類型、地區、廠牌（attrs）並沒有比只給 genres 好：HR@10 的差距不顯著，NDCG@10 顯著較差。小模型可能被不相關的欄位干擾。
+
+### 3.3 組員要知道的事
+
+- **目前所有 LLM 結果都只是 validation 前 1,000 題。** 還沒有完整 validation，也還沒有 test；報告的主表要等這兩個跑完。
+- **B3 一律用 `--wiki-words 23`。** 這是為了讓 B3 和主方法的 prompt 長度對齊選出來的，換了就要重新對齊。
+- **最終主方法暫定 `--hint --order kg`**，輸出名稱是 `main_hint_kgorder`，請組內確認。原版 `main` 要跑完整 validation 和 test，因為 `attrs` vs `main` 是路徑的 ablation；`main_hint`、`main_kgorder` 只需要 1,000 題的結果。
+- **B3 的簡介檔不在 git 裡**（`data/processed/wiki_*.jsonl`，太大，在 GPU server 上）。在別台機器跑 B3，要先重跑 `b3_build_wiki.py`，1,000 題約 5.6 萬段。
+- **不要拿 test 調任何東西。** test 等所有設定定案後一次跑完。
+- **方法的程式只讀 `data/inputs/` 和 `data/processed/`**：`llm_rank`、`b3_build_wiki`、`b4_cf_rank`、`kg_only_rank`、`rank_data`。
+- **會讀解答的只有評分和分析程式**：`06_evaluate`、`eval_subset`、`diagnose_picks`、`b4_tune_on_validation`（只讀 val 的解答）。
+- **做新版本時一定加 `--name`**（`--hint`／`--order` 會自動改名），否則會蓋掉舊的預測檔。
+- **`run-llm` 分支兩邊都會 push**：Windows 改程式、GPU server 推結果。push 前先 `git pull`。
+- **在 tmux 裡 `git push` 會失敗**，因為 VS Code 的登入連線已經過期。在 VS Code 新開的終端機 push，或用 Personal Access Token。不要用 `credential.helper store`，token 會用明文存在 NAS 上的家目錄。
+
+### 3.4 還沒做
 
 | 項目 | 說明 |
 |---|---|
-| 跑 LLM 熟悉度測試 | 程式已經備好，等 Llama 跑 |
-| B1：只給歌手名 | **程式已寫好，等 Llama 跑**（2.4 節）。同一個 LLM；prompt 裡只有使用者喜歡的歌手和 100 位候選的名字 |
-| B2：只給類型 tags | **程式已寫好，等 Llama 跑**。候選附上 MusicBrainz genres（`kg/artist_attributes.parquet` 的 `genres`，冷門歌手只有約 35% 有） |
-| B3：LLM 寫的歌手 Wiki | **程式已寫好，等 Llama 跑**（`b3_build_wiki.py` → `llm_rank.py --method b3`）。先替每位候選生一段簡介，再拿去推薦。總共要生約 10 萬段（val 93,278 位、test 92,667 位，合計 102,706 位不重複），用 vLLM 才跑得完 |
-| 主方法 | **程式已寫好，等 Llama 跑**。候選附上屬性和 `kg_paths_*.parquet` 的路徑；另有拿掉路徑的 `attrs` 給 ablation |
-| 評估與分析 | Coverage、推薦理由幻覺率（每種設定人工檢查 50 條）、切片分析、3 次 mean ± std 或 bootstrap 信賴區間、ablation（選做） |
+| 完整 validation | B1、B2、B3、attrs、main、main_hint_kgorder 六個 LLM 方法，以及 KG-only。B3 要先補寫約 3.7 萬段簡介（val 共 93,278 位候選） |
+| test（只跑一次） | 上面七個方法加上 B4；MostPop、Random 已經有了 |
+| 推薦理由幻覺率 | 每個 LLM 方法人工檢查 50 條理由，對照 MusicBrainz 看說的事實對不對。理由在 `outputs/llm_runs/<name>_<split>.jsonl` 的 `reasons` |
+| 切片分析 | 依答案有無 KG 路徑（`diagnose_picks.py` 已經有）、依喜歡的歌手數、依 LLM 認不認識答案歌手（`fam01` 要擴充到全部 val 答案） |
 | 廠牌路徑去雜訊 | 先擱置，見第 7 節 |
 
-### 接下來要做（依順序）
+### 3.5 接下來要做（依順序）
 
-1. **跑 Llama 熟悉度測試**（第 2.2 節），把結果 commit 回來。
-2. **跑 B1–B3 和主方法**（第 2.4 節，程式已寫好）。
-   - 都用 `scripts/llm_client.py` 呼叫模型，輸出成 `outputs/predictions/<方法>_val.jsonl`。
-   - 四種 prompt 的長度差距要控制在 ±500 tokens 內，並記錄平均 token 數（提案 §4.2 的公平性要求）。
-3. **B4 已完成**（第 2.5 節），test 等定案後和其他方法一起跑。B4 在 validation 上是 KG-only 的兩倍，LLM 方法很可能也贏不了它，報告的主軸要先想清楚：例如主方法改成「LLM 在 B4 的前幾名裡用 KG 路徑重排並給理由」，或把重點放在推薦理由的可解釋性與幻覺率，並如實報告 B4 的準確度最高。
-4. **在 validation 上調 prompt。** 可以先用 1,000 題的子集加快速度，定案後再跑完整的 validation。
-5. **test 只跑一次。** 所有方法、所有設定都定案後才跑。
-6. **切片分析。**
-   - 依「答案歌手在 KG 上有幾條邊」切開比較。
-   - 依「LLM 認不認識答案歌手」切開比較。這一項要先對全部 validation 答案（3,743 位）跑一次熟悉度測試，所以 `fam01` 要擴充，產生這份名單。
-7. **寫報告。**
+1. **組內確認主方法版本和報告主軸**（3.2 節）。
+2. **跑完整 validation。** 已經跑過的 1,000 題會沿用，每個 LLM 方法約再跑 40–60 分鐘。
+   ```bash
+   B="--base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct"
+   python scripts/b3_build_wiki.py --splits val $B
+   for m in b1 b2 attrs main; do python scripts/llm_rank.py --method $m --split val $B; done
+   python scripts/llm_rank.py --method main --split val --hint --order kg $B
+   python scripts/llm_rank.py --method b3 --split val --wiki-words 23 $B
+   python scripts/kg_only_rank.py --split val
+   for m in b1 b2 b3 attrs main main_hint_kgorder b4 kg_only; do python scripts/06_evaluate.py . val outputs/predictions/${m}_val.jsonl $m; done
+   ```
+3. **test 只跑一次**，所有設定都不再改之後：
+   ```bash
+   python scripts/b3_build_wiki.py --splits test $B
+   for m in b1 b2 attrs main; do python scripts/llm_rank.py --method $m --split test $B; done
+   python scripts/llm_rank.py --method main --split test --hint --order kg $B
+   python scripts/llm_rank.py --method b3 --split test --wiki-words 23 $B
+   python scripts/b4_cf_rank.py --split test
+   python scripts/kg_only_rank.py --split test
+   for m in b1 b2 b3 attrs main main_hint_kgorder b4 kg_only; do python scripts/06_evaluate.py . test outputs/predictions/${m}_test.jsonl $m; done
+   ```
+4. **推薦理由幻覺率**：人工檢查，每個 LLM 方法 50 條。
+5. **切片分析。**
+6. **報告和簡報。**
+   - **報告**：12/14（一）23:59 截止，ACL 格式，最多 6 頁。第一頁標題下方一定要放 GitHub 連結，沒放報告 0 分。
+   - **檔名**：`HW3_<TeamID>_report.pdf`、`HW3_<TeamID>_presentation.pptx`（或 `.pdf`）、`HW3_<TeamID>.zip`。檔名錯了扣 5 分。
+   - **簡報**：12/15（二），8 分鐘。
 
 ## 4. 工具一覽（`scripts/`）
 
@@ -380,8 +537,8 @@ HW3/
 | 檔案 | 內容 | 由誰產生 |
 |---|---|---|
 | `b5_mostpop_*.jsonl`、`random_*.jsonl` | 兩條基準線的預測，也可以當預測檔格式的範例 | `b5_mostpop_random.py` |
-| `kg_only_*.jsonl` | 只用路徑分數排序的基準線 | `kg_only_rank.py` |
-| `b4_*.jsonl` | B4 協同過濾的預測 | `b4_cf_rank.py` |
+| `kg_only*.jsonl` | 只用路徑分數排序的基準線（`kg_only1000_val.jsonl` 是 val 前 1,000 題） | `kg_only_rank.py` |
+| `b4*.jsonl` | B4 協同過濾的預測（`b4_1000_val.jsonl` 是 val 前 1,000 題） | `b4_cf_rank.py` |
 | `b1_*.jsonl`、`b2_*.jsonl`、`b3_*.jsonl`、`attrs_*.jsonl`、`main_*.jsonl` | LLM 方法的預測，附推薦理由 | `llm_rank.py` |
 
 ## 7. 出題、KG 與已知問題
