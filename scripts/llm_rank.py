@@ -10,13 +10,18 @@ information printed after each candidate's name:
   attrs  name + type, area, start year, genres, top labels  (ablation: the main method without paths)
   main   attrs + up to 3 KG paths from kg_paths_<split>.parquet (candidate -> ... -> an artist the user plays)
 
-Two optional changes to the main method's prompt, chosen on validation (both off by default):
+Optional changes to the main method's prompt (all off by default; --hint and --order kg were chosen on validation):
   --hint        adds a short paragraph on how to use the paths (connected candidates are more likely; 1-step,
                 member and collaboration paths are stronger than record-label paths)
   --order kg    lists the candidates by KG path score (sum of their path scores, as in kg_only_rank.py), strongest
                 first; candidates without a path follow in the question's own random order. IDs C001.. follow
                 this order, and the predictions are mapped back to MBIDs.
-  Without --name the output name becomes main_hint, main_kgorder or main_hint_kgorder.
+  --shortlist N shows only N of the 100 candidates: the N with the highest KG path score, ties broken by
+                md5(candidate || qid) exactly as in kg_only_rank.py, so the LLM sees KG-only's top N. With --order kg
+                they are listed in that same order (C001-C010 = KG-only's top 10); without it, in the question's own
+                random order. Candidates outside the N are never shown and never predicted.
+  Without --name the output name becomes main_hint, main_kgorder or main_hint_kgorder, plus _top<N> with
+  --shortlist (e.g. main_hint_kgorder_top30).
 
 Reads only data/inputs/ (and data/processed/ for the B3 wiki). Never reads data/answer_key/ or data/analysis/.
 
@@ -40,6 +45,9 @@ usage:
   run (vLLM):
     python scripts/llm_rank.py --method main --split val --limit 1000 \
         --base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct --workers 16
+  only KG-only's top 30 candidates (output name main_hint_kgorder_top30):
+    python scripts/llm_rank.py --method main --split val --limit 1000 --hint --order kg --shortlist 30 \
+        --base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct
   B3 needs the wiki first (see b3_build_wiki.py), then add --wiki-tag <tag> (default: derived from --model).
 """
 import argparse
@@ -274,6 +282,8 @@ def main():
     ap.add_argument("--hint", action="store_true", help="main only: add advice on how to use the paths")
     ap.add_argument("--order", default="shuffled", choices=["shuffled", "kg"],
                     help="main only: 'kg' lists candidates by KG path score, strongest first")
+    ap.add_argument("--shortlist", type=int, default=None, metavar="N",
+                    help="main only: show only KG-only's top N candidates (e.g. 30) instead of all 100")
     ap.add_argument("--dry-run", action="store_true", help="build prompts only; no LLM calls")
     ap.add_argument("--count-tokens", action="store_true",
                     help="with --dry-run and --base-url: exact token counts of 50 prompts from the vLLM server")
@@ -281,13 +291,27 @@ def main():
     if not args.dry_run and not (args.base_url and args.model):
         ap.error("--base-url and --model are required unless --dry-run")
 
-    if (args.hint or args.order != "shuffled") and args.method != "main":
-        ap.error("--hint and --order kg only apply to --method main")
-    default_name = args.method + ("_hint" if args.hint else "") + ("_kgorder" if args.order == "kg" else "")
+    if (args.hint or args.order != "shuffled" or args.shortlist is not None) and args.method != "main":
+        ap.error("--hint, --order kg and --shortlist only apply to --method main")
+    if args.shortlist is not None and args.shortlist < K:
+        ap.error(f"--shortlist must be at least {K}")
+    default_name = (args.method + ("_hint" if args.hint else "") + ("_kgorder" if args.order == "kg" else "")
+                    + (f"_top{args.shortlist}" if args.shortlist else ""))
     R, name = args.root, args.name or default_name
     t_start = time.time()
     qs = rd.select_questions(rd.load_questions(R, args.split), args.limit)
-    if args.order == "kg":  # strongest KG evidence first; ties and no-path candidates keep the question's own order
+    if args.shortlist:  # exactly kg_only_rank.py's top N: path score, ties broken by md5(candidate || qid)
+        ps = rd.load_path_scores(R, args.split, [q["qid"] for q in qs], args.path_suffix)
+
+        def shortlist(q):
+            top = sorted(q["candidates"], key=lambda c: (-ps.get((q["qid"], c), 0.0),
+                                                         hashlib.md5((c + q["qid"]).encode()).hexdigest()))
+            top = top[:args.shortlist]
+            keep = set(top)
+            return top if args.order == "kg" else [c for c in q["candidates"] if c in keep]
+
+        qs = [dict(q, candidates=shortlist(q)) for q in qs]
+    elif args.order == "kg":  # strongest KG evidence first; ties and no-path candidates keep the question's own order
         ps = rd.load_path_scores(R, args.split, [q["qid"] for q in qs], args.path_suffix)
         qs = [dict(q, candidates=sorted(q["candidates"], key=lambda c, q=q: -ps.get((q["qid"], c), 0.0)))
               for q in qs]
@@ -416,7 +440,7 @@ def main():
         "cut_off_by_max_tokens": sum(r.get("finish_reason") == "length" for r in recs),
         "questions_with_filled_slots": n_filled_q, "filled_slots": n_filled_slots,
         "settings": {"path_suffix": args.path_suffix, "wiki_tag": wiki_tag, "wiki_words": args.wiki_words,
-                     "hint": args.hint, "order": args.order,
+                     "hint": args.hint, "order": args.order, "shortlist": args.shortlist,
                      "max_tokens": args.max_tokens, "liked_top_k": rd.LIKED_TOP_K},
         "wall_time_min_this_run": round((time.time() - t_start) / 60, 1),
         "server_refused": client.dropped,
