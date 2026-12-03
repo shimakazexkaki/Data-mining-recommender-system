@@ -8,7 +8,7 @@
 
 ### 現在要做的事
 
-LLM 熟悉度測試、B1–B4、主方法都已經在 validation 的前 1,000 題上跑過，實驗內容、結果和結論在**第 3 節**（2026-12-02 更新）。接下來是：組內確認主方法版本 → 跑「只給 KG 前 30 名」的版本和它的結構化 CoT 版本（各 1,000 題）→ 跑完整 validation → test 跑一次 → 推薦理由幻覺率人工檢查 → 切片分析 → 寫報告。指令在 3.5 節。
+LLM 熟悉度測試、B1–B4、主方法都已經在 validation 的前 1,000 題上跑過，實驗內容、結果和結論在**第 3 節**（2026-12-03 更新）。「只給 KG 前 30 名」和它的結構化 CoT 版本也跑完了，都沒有贏過 KG-only（3.1 實驗 7）。接下來是：組內確認主方法版本 → 跑完整 validation → test 跑一次 → 推薦理由幻覺率人工檢查 → 切片分析 → 寫報告。指令在 3.5 節。
 
 ### 三條規則：違反任何一條，結果就不能用
 
@@ -109,8 +109,8 @@ python scripts/06_evaluate.py . val outputs/predictions/<方法>_val.jsonl <方�
 | `attrs` | 名字＋類型、地區、出道年、genres、主要廠牌。也就是主方法拿掉路徑，給 ablation 用 | 3,032 |
 | `main` | `attrs` 的內容＋最多 3 條 KG 路徑 | 4,081（最長 6,906） |
 | `main --hint --order kg` | 同上，再加路徑使用說明、候選依 KG 分數排序。**暫定的最終主方法**（3.1 實驗 6） | 4,179 |
-| `main --hint --order kg --shortlist 30` | 同上，但只列出 KG-only 的前 30 名，不是全部 100 位。只拿來和 KG-only 比，見下面的選項說明 | 約 2,370（估計，跑完看報告的 `prompt_tokens`） |
-| `main --hint --order kg --shortlist 30 --cot` | 同上，再加結構化 CoT：先列出每位有路徑的候選、最強的是哪種路徑，再排名 | 約 2,540（估計）；回答也會變長 |
+| `main --hint --order kg --shortlist 30` | 同上，但只列出 KG-only 的前 30 名，不是全部 100 位。只拿來和 KG-only 比，見下面的選項說明；結果見 3.1 實驗 7（HR@10 0.294） | 2,351（實測） |
+| `main --hint --order kg --shortlist 30 --cot` | 同上，再加結構化 CoT：先列出每位有路徑的候選、最強的是哪種路徑，再排名；結果見 3.1 實驗 7（HR@10 0.306） | 2,502（實測）；回答平均 985 tokens，6.2% 超過 2,000 上限被截斷 |
 
 ```bash
 B="--base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct"
@@ -154,7 +154,7 @@ python scripts/eval_subset.py . val outputs/predictions/main_val.jsonl main --co
     - 只用 `ranking` 評分。`evidence` 存在 `outputs/llm_runs/<name>_<split>.jsonl` 的 `evidence` 欄位，可以拿來檢查它分類得對不對。JSON 讀不懂時，只從 `"ranking"` 之後的文字找 C### 編號，不會誤拿 evidence 裡的編號。
     - 回答比較長，`--max-tokens` 預設改成 2,000（其他情況仍是 700）。報告多一欄 `cot_evidence_unreadable`，是讀不到 evidence 的題數。
   - 不加 `--name` 時，輸出名稱會自動變成 `main_hint`、`main_kgorder` 或 `main_hint_kgorder`；加了 `--shortlist 30` 會再接上 `_top30`，加了 `--cot` 會再接上 `_cot`，例如 `main_hint_kgorder_top30_cot`。都不會蓋掉原本的檔案。
-- **診斷**：`python scripts/diagnose_picks.py . val b1 b2 b3 attrs main kg_only1000 b4_1000` 會列出每個方法選的 10 位裡有幾成有 KG 路徑、有沒有偏好排在前面的候選，以及「答案有路徑／沒有路徑」兩種題目各自的 HR@10。
+- **診斷**：`python scripts/diagnose_picks.py . val b1 b2 b3 attrs main kg_only1000 b4_1000` 會列出每個方法選的 10 位裡有幾成有 KG 路徑、有沒有偏好排在前面的候選（只看前 10 位，看不出偏好後段，見 3.1 實驗 5 的更正），以及「答案有路徑／沒有路徑」兩種題目各自的 HR@10。
 - 模型沒選滿 10 個，或給了不存在、重複的 ID 時，用該題剩下的候選依顯示順序補滿；補了幾格記在報告的 `filled_slots`。
 - **prompt 長度的公平性（±500 tokens）**：真正的 token 數看 `reports/llm_run_<name>_<split>.json` 的 `prompt_tokens`（伺服器回報的）。B3 用 `--wiki-words`（每段簡介留幾個字，預設 30）調到和主方法的平均差 500 以內，**已選定 23**（3.1 的 prompt 長度表）。B1、B2、`attrs` 本來就比較短，因為它們手上只有名字或 genres，這是方法本身的差別，報告裡要寫明。
 - **B3 的簡介**存在 `data/processed/wiki_<tag>.jsonl`（tag 預設由 `--model` 產生）。這是方法自己只從 `data/inputs/` 產生的檔案，方法可以讀。全部 validation＋test 有 102,706 位歌手，檔案會超過 50 MB，所以已加進 `.gitignore`，不 commit。
@@ -200,8 +200,10 @@ python scripts/06_evaluate.py . val outputs/predictions/b4_val.jsonl b4
 | B4：協同過濾 | item-item 共同收聽，設定在完整 validation 上選：HR@10 0.716、NDCG@10 0.480（3.1 實驗 2） | `b4_cf_rank`、`b4_tune_on_validation` |
 | B1–B3、attrs、主方法 | **只跑了 validation 前 1,000 題。** 主方法顯著勝過其他 LLM 方法，但輸給 KG-only 和 B4（3.1 實驗 3–6） | `llm_rank`、`b3_build_wiki` |
 | 主方法 prompt 改版 | `--hint --order kg` 最好：HR@10 0.252、NDCG@10 0.170，仍顯著輸給 KG-only（3.1 實驗 6） | `llm_rank` |
+| 只給 LLM KG 的前 30 名 | `--shortlist 30`：HR@10 0.294，比 0.252 好，但仍顯著輸給 KG-only 的 0.360（3.1 實驗 7） | `llm_rank` |
+| 前 30 名＋結構化 CoT | `--shortlist 30 --cot`：HR@10 0.306，比沒有 CoT 多 0.012（不顯著），仍顯著輸給 KG-only（3.1 實驗 7） | `llm_rank` |
 
-### 3.1 實驗紀錄（2026-12-02）
+### 3.1 實驗紀錄（2026-12-02～03）
 
 - 全部在 **validation** 上做，test 完全沒碰。
 - LLM 方法都只跑了 **validation 前 1,000 題**（`--limit 1000`，每個方法、每個基準線都是同一批題目）。
@@ -243,6 +245,8 @@ python scripts/06_evaluate.py . val outputs/predictions/b4_val.jsonl b4
 | B2 | genres | 0.174 | 0.094 |
 | 主方法 `main` | attrs＋KG 路徑 | 0.214 | 0.119 |
 | 主方法 `main_hint_kgorder` | 同上＋路徑說明＋依 KG 分數排序 | **0.252** | **0.170** |
+| `main_hint_kgorder_top30` | 同上，但只列出 KG-only 的前 30 名（不能和 B1–B3 比，見實驗 7） | 0.294 | 0.189 |
+| `main_hint_kgorder_top30_cot` | 同上，再加結構化 CoT（見實驗 7） | 0.306 | 0.204 |
 | KG-only（不用 LLM） | 路徑分數加總排序 | 0.360 | 0.234 |
 | B4（不用 LLM） | 協同過濾 | 0.721 | 0.482 |
 
@@ -263,6 +267,9 @@ python scripts/06_evaluate.py . val outputs/predictions/b4_val.jsonl b4
 | attrs vs B2 | −0.023 | [−0.049, 0.003] | −0.019（CI [−0.033, −0.005]） | 84／107 |
 | main vs KG-only | −0.146 | [−0.179, −0.113] | −0.114 | 75／221 |
 | main_hint_kgorder vs KG-only | −0.108 | [−0.138, −0.080] | −0.063 | 59／167 |
+| main_hint_kgorder_top30 vs KG-only | −0.066 | [−0.093, −0.040] | −0.045 | 63／129 |
+| main_hint_kgorder_top30_cot vs KG-only | −0.054 | [−0.078, −0.030] | −0.030 | 49／103 |
+| main_hint_kgorder_top30_cot vs top30（CoT 的效果） | +0.012 | [−0.010, 0.035] | +0.015（CI [0.001, 0.029]） | 73／61 |
 | main vs B4 | −0.507 | [−0.542, −0.470] | −0.362 | 47／554 |
 
 **實驗 5：主方法為什麼輸給 KG-only**（`reports/diagnose_picks_val.md`）
@@ -274,16 +281,25 @@ python scripts/06_evaluate.py . val outputs/predictions/b4_val.jsonl b4
 | main_hint | 0.219 | 59% | 0.393 | 0.048 |
 | main_kgorder | 0.248 | 69% | 0.454 | 0.046 |
 | main_hint_kgorder | 0.252 | 74% | 0.472 | 0.036 |
+| main_hint_kgorder_top30 | 0.294 | 89% | 0.579 | 0.014 |
+| main_hint_kgorder_top30_cot | 0.306 | 89% | 0.593 | 0.024 |
 | KG-only | 0.360 | 92% | 0.714 | 0.012 |
 
 - **原版主方法有將近一半的名額給了沒有路徑的候選。** 答案有路徑的題目它只猜中 0.363，KG-only 是 0.714，差距主要在這裡。
-- **沒有位置偏好**：原版選中的候選落在題目原始順序前 10 位的比例是 8%，約等於隨機的 10%。
+- **【更正】有明顯的位置偏好：模型偏好清單的後段。** 這裡原本寫「沒有位置偏好」，是錯的。當時只看了選中的候選落在前 10 位的比例（8%），沒有看整份清單。候選順序本來就是隨機打亂的，看完整份清單後：
+  - 原版主方法選的 10 位裡，有 66% 來自最後 40 位（平均分布應該是 40%）。
+  - 答案剛好排在最後 20 位時，主方法 HR@10 是 0.375，和 KG-only 差不多；排在前 60 位時只有 0.11–0.18。KG-only 在每個位置都約 0.36。
+  - B1–B3、attrs 也有輕微的同樣傾向：選的人有 47–52% 來自最後 40 位。
+  - `--order kg` 把最強的候選放在最前面，正好是模型最少看的區段。最終版選的人只有 42% 來自 C001–C010，KG-only 是 100%。
+  - 這些數字是用 repo 裡 1,000 題的預測檔，依答案和選中候選在題目原始順序中的位置算出來的。
 - **LLM 換掉 KG 的前 10 名，大多換錯。** 和 KG-only 的前 10 名比：
 
 | 版本 | 每題換掉幾位 | 換進來的猜中 | 換出去的錯失 | 淨 |
 |---|---|---|---|---|
 | main | 7.0 | 75 題 | 221 題 | −146 |
 | main_hint_kgorder | 5.8 | 59 題 | 167 題 | −108 |
+| main_hint_kgorder_top30 | 4.9 | 63 題 | 129 題 | −66 |
+| main_hint_kgorder_top30_cot | 4.1 | 49 題 | 103 題 | −54 |
 
   就算候選已經照 KG 分數排好、也告訴模型排序的意思，它每題還是換掉約 6 位，換錯的比換對的多將近 3 倍。
 
@@ -301,6 +317,52 @@ python scripts/06_evaluate.py . val outputs/predictions/b4_val.jsonl b4
 - 說明本身幾乎沒用，排序有用。
 - 暫定最終主方法是 `main_hint_kgorder`。報告要寫出這個調整過程；其他三版留著當 ablation，只需要 1,000 題的結果。
 
+**實驗 7：只給 LLM KG 的前 30 名，以及結構化 CoT**（同一批 1,000 題；`reports/llm_run_main_hint_kgorder_top30*_val.json`、`reports/eval_subset_main_hint_kgorder_top30*_val*.json`）
+
+- **目的**：實驗 5、6 顯示，LLM 會推翻 KG 的排序，而且 100 位候選的清單很長。這裡試兩件事：
+  - **`--shortlist 30`**：只列出 KG-only 的前 30 名，照 KG 分數排好。C001–C010 就是 KG-only 的前 10 名，1,000 題都確認過一致。prompt 約短一半。
+  - **`--cot`**：在同樣的 30 位上，再加結構化 chain of thought（組員設計，見 2.4 節）。先寫 `evidence`：每位有路徑的候選，標出最強的路徑種類和連到誰。再寫 `ranking`。
+- **參考值**：
+  - 照抄前 10 位：0.360，就是 KG-only。
+  - 上限：0.547，也就是答案落在 KG 前 30 名的比例。
+  - 在 30 位裡隨便挑 10 位：約 0.182（0.547 × 10／30）。
+
+| 版本 | HR@10 | NDCG@10 | 選的 10 位裡有路徑 | 答案有路徑的題 | 答案沒路徑的題 | 選的人來自 C001–010／011–020／021–030 |
+|---|---|---|---|---|---|---|
+| main_hint_kgorder（100 位） | 0.252 | 0.170 | 74% | 0.472 | 0.036 | — |
+| main_hint_kgorder_top30 | 0.294 | 0.189 | 89% | 0.579 | 0.014 | 51%／33%／16% |
+| main_hint_kgorder_top30_cot | 0.306 | 0.204 | 89% | 0.593 | 0.024 | 59%／30%／11% |
+| KG-only | 0.360 | 0.234 | 92% | 0.714 | 0.012 | 100%／0%／0% |
+
+| 配對比較 | HR@10 差 | 95% CI | NDCG@10 差 | 95% CI | 這邊中／對方中 |
+|---|---|---|---|---|---|
+| top30 vs KG-only | −0.066 | [−0.093, −0.040] | −0.045 | [−0.063, −0.029] | 63／129 |
+| top30_cot vs KG-only | −0.054 | [−0.078, −0.030] | −0.030 | [−0.044, −0.017] | 49／103 |
+| top30_cot vs top30（CoT 的效果） | +0.012 | [−0.010, 0.035] | +0.015 | [0.001, 0.029] | 73／61 |
+
+- **CoT 回答的截斷**：
+  - 回答平均 985 tokens，沒有 CoT 時是 279。
+  - 62 題（6.2%）寫到 2,000 tokens 的上限被截斷，大多還停在 `evidence`。
+  - 被截斷的題，程式會用 KG 排序補滿：37 題 10 格全部補、13 題部分補。結果有 38 題的推薦和 KG-only 完全相同。
+  - 所以要把被截斷的題分開算，確認 CoT 的進步不是補位撐出來的：
+
+| | 題數 | CoT HR@10 | top30 HR@10 | KG-only HR@10 | CoT NDCG@10 | top30 NDCG@10 | KG-only NDCG@10 |
+|---|---|---|---|---|---|---|---|
+| 沒被截斷 | 938 | 0.305 | 0.293 | 0.362 | 0.200 | 0.185 | 0.232 |
+| 被截斷 | 62 | 0.323 | 0.306 | 0.323 | 0.256 | 0.244 | 0.261 |
+
+  排除被截斷的題，CoT 還是比 top30 多 0.012，所以這個小幅進步不是補位造成的。截斷分析和「選的人來自哪幾位」的數字，是用預測檔和記錄檔直接算的，沒有對應的報告檔。
+
+- **解讀**：
+  - 縮短名單有幫助：0.252 → 0.294。
+  - CoT 在這之上再多 0.012。HR@10 不顯著；NDCG@10 勉強顯著，區間下限只有 0.001。只能說「可能有小幅幫助」。
+  - CoT 讓模型更常照 KG 的前 10 名挑：51% → 59%。每題換掉 KG 前 10 名的人數，從 4.9 位降到 4.1 位。但換的時候，換錯的仍約是換對的兩倍（103 題 vs 49 題）。
+  - 兩個版本都比「在 30 位裡隨便挑」（0.182）好很多。代表 LLM 有在用資訊，只是判斷不如路徑分數。
+  - CoT 的代價：回答長了 3.5 倍，平均延遲從 11.5 秒變成 17.7 秒，還有 6.2% 被截斷。
+- **決定**：照 3.5 節的規則，「都沒有贏過 KG-only」→ 主方法維持 `main_hint_kgorder`。
+  - 這兩個版本只當補充實驗：看到的候選比 B1–B3 少，prompt 也短了約 1,700–1,800 tokens，不能和 B1–B3 比，±500 tokens 的規則也不適用。
+  - 它們不用跑完整 validation 和 test。
+
 **prompt 長度與執行狀況**（`reports/llm_run_*_val.json`，伺服器回報的 token 數）
 
 | name | 平均 prompt tokens | 平均回答 tokens | JSON 讀不懂 | 沒選滿 10 個的題數／補的格數 | 平均延遲（16 題同時送） |
@@ -313,10 +375,13 @@ python scripts/06_evaluate.py . val outputs/predictions/b4_val.jsonl b4
 | main_hint | 4,155 | 267 | 7 | 113／340 | 20.3 秒 |
 | main_kgorder | 4,105 | 273 | 3 | 14／32 | 20.8 秒 |
 | main_hint_kgorder | 4,179 | 265 | 13 | 13／27 | 19.7 秒 |
+| main_hint_kgorder_top30 | 2,351 | 279 | 4 | 21／44 | 11.5 秒 |
+| main_hint_kgorder_top30_cot | 2,502 | 985 | 63 | 119／583 | 17.7 秒 |
 
 - **±500 tokens 公平性**：B3（4,245）和主方法 `main_hint_kgorder`（4,179）只差 66。B3 的 `--wiki-words 23` 是用 vLLM 的精確 token 數試 21／23／25 字後選出來的。
 - B1、B2、attrs 本來就比較短，因為它們手上只有名字、genres 或屬性。這是方法本身的差別，報告裡要寫明。
-- **JSON 讀不懂的回答，全部都是超過 700 tokens 被截斷的**，最多 1.3%。
+- **JSON 讀不懂的回答，幾乎都是超過上限被截斷的。** 沒有 CoT 的版本上限是 700 tokens，最多 1.3%。CoT 版的上限是 2,000，有 6.2% 被截斷，見實驗 7。
+- **prompt 長度已經用 Llama 的 tokenizer 核對過**（`scripts/check_tokens.py`）：val-00533 的 B1 prompt，自己算是 1,086 tokens，和伺服器回報的一樣。這個數字包含 Llama 3.1 自動加的對話格式，例如系統訊息開頭的 `Cutting Knowledge Date: December 2023`、`Today Date: 26 Jul 2024` 兩行，那不是我們寫的。
 - **原版 `main` 和 `main_hint` 有 9–11% 的題目沒選滿 10 個有效的 ID。** 程式用剩下的候選照顯示順序補滿，等於隨機補了 2.4–3.4% 的格子。依 KG 排序之後降到約 1.4%。
 - B3 的簡介：1,000 題的 56,441 位候選中，56,435 位有簡介；沒有的 6 位在 prompt 裡只顯示名字。
 
@@ -324,7 +389,7 @@ python scripts/06_evaluate.py . val outputs/predictions/b4_val.jsonl b4
 
 1. **Llama-3.1-8B 幾乎不認識冷門歌手。** 驗證為認識只有 9%，只給名字（B1）或 LLM 自己寫的簡介（B3）都只比亂猜好一點；B3 甚至沒有比 B1 好。
 2. **在 LLM 方法之間，把 KG 路徑交給 LLM 是最好的資料處理方式。** 主方法顯著勝過 B1、B2、B3、attrs；拿掉路徑（attrs）會顯著變差（−0.063）。
-3. **但 8B 的 LLM 用路徑的效果，不如直接加總路徑分數。** 它太少選有路徑的候選，而且常推翻 KG 的排序。說明怎麼用、幫它排好序都有幫助，最好的版本仍顯著輸給 KG-only（0.252 vs 0.360）。
+3. **但 8B 的 LLM 用路徑的效果，不如直接加總路徑分數。** 它太少選有路徑的候選，而且常推翻 KG 的排序。說明怎麼用、幫它排好序都有幫助，最好的版本仍顯著輸給 KG-only（0.252 vs 0.360）。就算只讓它在 KG 的前 30 名裡重新挑（0.294），再加上結構化 CoT（0.306），也都顯著輸給 KG-only。原因之一是**位置偏好**：在 100 位候選的清單裡，模型主要從後段挑人（3.1 實驗 5 的更正）。
 4. **有其他使用者的聽歌紀錄時，協同過濾（B4）遠勝所有方法**，KG 加到 B4 上幾乎沒有幫助。主方法的價值要放在兩點：不需要其他使用者的紀錄，以及能給推薦理由（幻覺率還沒檢查）。
 5. **genres 有幫助**（B2 顯著勝過 B1）。多給類型、地區、廠牌（attrs）並沒有比只給 genres 好：HR@10 的差距不顯著，NDCG@10 顯著較差。小模型可能被不相關的欄位干擾。
 
@@ -338,6 +403,12 @@ python scripts/06_evaluate.py . val outputs/predictions/b4_val.jsonl b4
 - **方法的程式只讀 `data/inputs/` 和 `data/processed/`**：`llm_rank`、`b3_build_wiki`、`b4_cf_rank`、`kg_only_rank`、`rank_data`。
 - **會讀解答的只有評分和分析程式**：`06_evaluate`、`eval_subset`、`diagnose_picks`、`b4_tune_on_validation`（只讀 val 的解答）。
 - **做新版本時一定加 `--name`**（`--hint`／`--order` 會自動改名），否則會蓋掉舊的預測檔。
+- **同一個 `--name` 不要同時在兩台機器上跑。** dhlab4、dhlab6 的家目錄是同一個 NAS，兩邊同時寫同一個記錄檔可能互相蓋掉。
+  - `main_hint_kgorder_top30_cot_val.jsonl` 的第 807、810 行就壞掉了：一行全是 `\x00`，一行寫到一半。原因可能是兩邊同時寫，或寫入時被中斷。
+  - `llm_rank.py` 會略過讀不懂的行。缺的題用同一行指令再跑一次就會補上，預測和評分不受影響。
+  - 自己寫程式讀 `outputs/llm_runs/*.jsonl` 時，也要用 try／except 略過讀不懂的行。
+- **`--cot` 的回答被截斷時，會用 KG 排序補滿**，那題就等於 KG-only 的答案。看 CoT 的結果時，要一起看報告的 `cut_off_by_max_tokens` 和 `filled_slots`（實驗 7 有分開算）。
+- **`B="--base-url ..."` 這個變數只在設定它的終端機有效。** 換 tmux 視窗或換機器都要重設。`localhost:8000` 指的是現在這台機器，vLLM 要開在同一台；`Connection refused` 就是這台沒有 vLLM。
 - **`run-llm` 分支兩邊都會 push**：Windows 改程式、GPU server 推結果。push 前先 `git pull`。
 - **在 tmux 裡 `git push` 會失敗**，因為 VS Code 的登入連線已經過期。在 VS Code 新開的終端機 push，或用 Personal Access Token。不要用 `credential.helper store`，token 會用明文存在 NAS 上的家目錄。
 
@@ -354,7 +425,7 @@ python scripts/06_evaluate.py . val outputs/predictions/b4_val.jsonl b4
 ### 3.5 接下來要做（依順序）
 
 1. **組內確認主方法版本和報告主軸**（3.2 節）。
-2. **先跑 KG 前 30 名的版本和它的結構化 CoT 版本（各 1,000 題），再決定主方法。** 前 30 名的 prompt 大約是原本的一半長，Llama 跑 1,000 題估計 10–15 分鐘；CoT 版回答比較長，估計約 25 分鐘。
+2. **（已完成）先跑 KG 前 30 名的版本和它的結構化 CoT 版本（各 1,000 題），再決定主方法。** 結果是「都沒有贏過 KG-only」（3.1 實驗 7），照原計畫進行，主方法維持 `main_hint_kgorder`。以下留著當紀錄。
    ```bash
    B="--base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct"
    python scripts/llm_rank.py --method main --split val --limit 1000 --hint --order kg --shortlist 30 $B
@@ -414,6 +485,7 @@ python scripts/06_evaluate.py . val outputs/predictions/b4_val.jsonl b4
 | `kg_only_rank.py` | 只用路徑分數排序的非 LLM 基準線（和 `kg05` 同分），輸出成預測檔，才能逐題比較 | 考卷、路徑 → `outputs/predictions/kg_only_<split>.jsonl` |
 | `diagnose_picks.py` | 分析每個方法選了什麼樣的候選（有沒有路徑、位置偏好、依答案有無路徑切開的 HR@10）。會讀解答，只用來分析 | 預測檔＋解答 → `reports/diagnose_picks_<split>.md` |
 | `eval_subset.py` | 只評有預測的題目（給 `--limit` 的子集用），`--compare` 做 paired bootstrap | 預測檔＋解答 → `reports/eval_subset_*.json` |
+| `check_tokens.py` | 用 Llama 的 tokenizer 重組 val-00533 的 B1 prompt，印出模型實際讀到的文字，並核對 token 數和伺服器回報的一樣。要在有 `transformers` 和 `HF_TOKEN` 的 server 上跑 | → 印在畫面上 |
 
 ### 建資料用的（已經跑完，不需要再跑）
 
