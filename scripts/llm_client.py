@@ -8,6 +8,9 @@ Works with any server that speaks the OpenAI /chat/completions format:
 Every call uses temperature 0 and a fixed seed and asks for a JSON answer, so methods differ only in their prompt.
 Rate limits and server errors are retried with growing waits. If a server rejects one of the optional parameters
 (some do not accept seed or response_format), that parameter is dropped and the call is repeated, instead of failing.
+reasoning_effort (OpenAI reasoning models such as gpt-6-luna; "none" = answer without thinking) is sent only when it is
+given, and it is never dropped: if the server refuses it, the call fails, because a model that quietly thinks would
+change both the answers and the bill.
 The API key is read from an environment variable and never written anywhere.
 """
 import os
@@ -24,7 +27,8 @@ class LLMError(Exception):
 
 
 class ChatClient:
-    def __init__(self, base_url, model, api_key_env=None, timeout=300, json_mode=True, max_retries=6, seed=2026):
+    def __init__(self, base_url, model, api_key_env=None, timeout=300, json_mode=True, max_retries=6, seed=2026,
+                 reasoning_effort=None):
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model = model
         self.headers = {"Content-Type": "application/json"}
@@ -37,6 +41,8 @@ class ChatClient:
         self.opts = {"temperature": 0, "seed": seed}
         if json_mode:
             self.opts["response_format"] = {"type": "json_object"}
+        if reasoning_effort:  # not in _adapt's list on purpose: a refusal must stop the run
+            self.opts["reasoning_effort"] = reasoning_effort
         self.max_tokens_key = "max_tokens"
         self.dropped = []  # parameters the server refused, reported at the end of a run
 

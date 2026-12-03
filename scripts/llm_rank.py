@@ -24,15 +24,24 @@ Optional changes to the main method's prompt (all off by default; --hint and --o
                 path, with the strongest kind of path it has ("1 step", "via artist" or "via label") and the artist
                 that path ends at: {"evidence": [...], "ranking": [...]}. Only "ranking" is scored; the evidence is
                 kept in the run file for analysis. The answer is longer, so --max-tokens defaults to 2000 (not 700).
-  Without --name the output name becomes main_hint, main_kgorder or main_hint_kgorder, plus _top<N> with
-  --shortlist and _cot with --cot (e.g. main_hint_kgorder_top30_cot).
+  --path-strength  starts every path with a tag saying how strong that kind of link is, e.g.
+                "path (very strong, x24): A --[member of]--> B", and adds a short legend. xN = in data from other
+                listeners, a candidate linked this way was about N times as likely as an average candidate to be the
+                artist they started playing. The numbers (EDGE_GROUPS below) come from kg07_edge_strength.py, measured
+                on the validation questions OUTSIDE the 1000-question dev subset.
+  Without --name the output name becomes main_hint, main_kgorder or main_hint_kgorder, plus _strength with
+  --path-strength, _top<N> with --shortlist and _cot with --cot (e.g. main_hint_kgorder_strength_top30_cot).
 
 Reads only data/inputs/ (and data/processed/ for the B3 wiki). Never reads data/answer_key/ or data/analysis/.
 
 Outputs (NAME = --name, default = the method; SPLIT = val | test):
   outputs/llm_runs/NAME_SPLIT.jsonl          one record per LLM call (raw answer, usage, parse result). Appended as answers
                                              arrive; running the same command again skips questions already answered
-                                             with the same prompt, so an interrupted run continues where it stopped.
+                                             with the same prompt BY THE SAME --model, so an interrupted run continues
+                                             where it stopped and another model's answers are never reused.
+  With a --model other than the project's Llama (LLAMA below), the default NAME also gets the model name, e.g.
+  main_hint_kgorder_gpt-4.1-mini-2025-04-14, so runs of different models never share files. --reasoning-effort adds
+  _effort-LEVEL, and answers given with another reasoning effort are never reused either.
   outputs/predictions/NAME_SPLIT.jsonl       {qid, ranking[10 MBIDs], reasons[10]} for 06_evaluate.py / eval_subset.py
   reports/llm_run_NAME_SPLIT.json            prompt / completion tokens, latency, parse failures, filled slots
 
@@ -58,6 +67,14 @@ usage:
     python scripts/llm_rank.py --method main --split val --limit 1000 --hint --order kg --shortlist 30 --cot \
         --base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct
   B3 needs the wiki first (see b3_build_wiki.py), then add --wiki-tag <tag> (default: derived from --model).
+  an OpenAI reasoning model without thinking (key in OPENAI_API_KEY; output name
+  main_hint_kgorder_top30_cot_gpt-6-luna_effort-none):
+    python scripts/llm_rank.py --method main --split val --limit 1000 --hint --order kg --shortlist 30 --cot \
+        --base-url https://api.openai.com/v1 --model gpt-6-luna --api-key-env OPENAI_API_KEY \
+        --reasoning-effort none --workers 8
+    --reasoning-effort is sent only when given (vLLM and Ollama do not know it). If the server refuses it, the run
+    stops instead of letting the model think. Thinking tokens are billed as output and count against --max-tokens;
+    the run report shows them as reasoning_tokens (0 with "none"), and model_reported names the exact snapshot.
 """
 import argparse
 import hashlib
@@ -79,6 +96,7 @@ from llm_client import ChatClient, LLMError  # noqa: E402
 PROMPT_VERSION = "rank-v1"
 METHODS = ("b1", "b2", "b3", "attrs", "main")
 K = 10
+LLAMA = "meta-llama/Llama-3.1-8B-Instruct"  # the project's LLM: its output names carry no model tag
 
 SYSTEM = ("You are a music recommendation assistant. You help a listener discover artists they have never "
           "listened to before.")
@@ -102,6 +120,37 @@ HINT = (" How to use the paths: listeners usually start playing artists that are
         "record label, and several paths are stronger than one.")
 ORDER_NOTE = (" The candidates are listed from the strongest path evidence to the weakest; candidates without a path "
               "come last, in random order.")
+
+# --path-strength: how strong each kind of KG link is. xN = in data from other listeners, a candidate linked this way
+# was about N times as likely as an average candidate to be the artist they started playing (share of answers with
+# such a path / share of wrong options with one). Measured by kg07_edge_strength.py on the validation questions that
+# are NOT in the 1000-question dev subset, so dev results are never scored on the questions the numbers came from.
+# A group seen in fewer than 10 answers keeps the number of the closest common group. First matching group wins.
+EDGE_GROUPS = [  # (name, test(via, rel1, rel2), tag shown in the prompt)
+    ("1 step: band membership", lambda v, a, b: v == "direct" and a == "member_of", "very strong, x24"),
+    ("1 step: co-credit or collaboration",
+     lambda v, a, b: v == "direct" and a in ("co_credited", "collaboration"), "strong, x9"),
+    ("1 step: family or partner (too rare to measure)", lambda v, a, b: v == "direct", "medium, x3"),
+    ("2 steps: both band memberships", lambda v, a, b: v == "artist" and a == b == "member_of", "strong, x10"),
+    ("2 steps: both co-credits", lambda v, a, b: v == "artist" and a == b == "co_credited", "medium, x3"),
+    ("2 steps: other links through an artist", lambda v, a, b: v == "artist", "medium, x4"),
+    ("label: released on the same label", lambda v, a, b: v == "label" and a == b == "released_on", "weak, x2"),
+    ("label: contract or ownership (signed by, founded, ...)", lambda v, a, b: v == "label", "medium, x3"),
+]
+STRENGTH_NOTE = (" Each path starts with a tag that says how strong that kind of link is. \"xN\" means that, in data "
+                 "from other listeners, a candidate linked this way was about N times as likely as an average "
+                 "candidate to be the artist they started playing: very strong (x24) = one step through a band "
+                 "membership; strong (x9-10) = one step as co-credited artists or collaborators, or two steps through "
+                 "band memberships; medium (x3-4) = other links through another artist, a family or partner link, or "
+                 "a record-label contract; weak (x2) = released on the same record label. One very strong path "
+                 "outweighs several weak ones.")
+
+
+def edge_tag(via, rel1, rel2):
+    for _, test, tag in EDGE_GROUPS:
+        if test(via, rel1, rel2):
+            return tag
+    return None
 
 USER_TEMPLATE = """These are the artists this listener played most in 2024 (number of plays in brackets):
 {liked}
@@ -176,7 +225,8 @@ def candidate_line(method, i, artist, attrs, paths, wiki, wiki_words):
             line += " | " + p
         if method == "main":
             for t in paths[:3]:
-                line += "\n      path: " + t
+                tag, text = t if isinstance(t, tuple) else (None, t)  # (tag, text) only with --path-strength
+                line += (f"\n      path ({tag}): " if tag else "\n      path: ") + text
     return line
 
 
@@ -323,6 +373,12 @@ def main():
     ap.add_argument("--cot", action="store_true",
                     help="main only: structured chain of thought (list the evidence of every candidate with a path, "
                          "then rank)")
+    ap.add_argument("--path-strength", action="store_true",
+                    help="main only: tag every path with how strong that kind of link is (numbers from "
+                         "kg07_edge_strength.py) and explain the tags")
+    ap.add_argument("--reasoning-effort", default=None, metavar="LEVEL",
+                    help="OpenAI reasoning models only (e.g. gpt-6-luna): how much to think before answering; "
+                         "'none' = no thinking. Not sent when omitted")
     ap.add_argument("--dry-run", action="store_true", help="build prompts only; no LLM calls")
     ap.add_argument("--count-tokens", action="store_true",
                     help="with --dry-run and --base-url: exact token counts of 50 prompts from the vLLM server")
@@ -330,14 +386,20 @@ def main():
     if not args.dry_run and not (args.base_url and args.model):
         ap.error("--base-url and --model are required unless --dry-run")
 
-    if (args.hint or args.order != "shuffled" or args.shortlist is not None or args.cot) and args.method != "main":
-        ap.error("--hint, --order kg, --shortlist and --cot only apply to --method main")
+    if (args.hint or args.order != "shuffled" or args.shortlist is not None or args.cot or args.path_strength) \
+            and args.method != "main":
+        ap.error("--hint, --order kg, --shortlist, --cot and --path-strength only apply to --method main")
     if args.shortlist is not None and args.shortlist < K:
         ap.error(f"--shortlist must be at least {K}")
     if args.max_tokens is None:
         args.max_tokens = 2000 if args.cot else 700
     default_name = (args.method + ("_hint" if args.hint else "") + ("_kgorder" if args.order == "kg" else "")
+                    + ("_strength" if args.path_strength else "")
                     + (f"_top{args.shortlist}" if args.shortlist else "") + ("_cot" if args.cot else ""))
+    if args.model and args.model != LLAMA:  # e.g. main_hint_kgorder_gpt-4.1-mini-2025-04-14
+        default_name += "_" + re.sub(r"[^A-Za-z0-9._-]+", "_", args.model.split("/")[-1])
+    if args.reasoning_effort:  # e.g. main_hint_kgorder_top30_cot_gpt-6-luna_effort-none
+        default_name += "_effort-" + re.sub(r"[^A-Za-z0-9._-]+", "_", args.reasoning_effort)
     R, name = args.root, args.name or default_name
     t_start = time.time()
     qs = rd.select_questions(rd.load_questions(R, args.split), args.limit)
@@ -356,11 +418,17 @@ def main():
         ps = rd.load_path_scores(R, args.split, [q["qid"] for q in qs], args.path_suffix)
         qs = [dict(q, candidates=sorted(q["candidates"], key=lambda c, q=q: -ps.get((q["qid"], c), 0.0)))
               for q in qs]
-    extra_note = (HINT if args.hint else "") + (ORDER_NOTE if args.order == "kg" else "")
+    extra_note = ((STRENGTH_NOTE if args.path_strength else "") + (HINT if args.hint else "")
+                  + (ORDER_NOTE if args.order == "kg" else ""))
     liked = rd.load_liked(R, [q["user_id"] for q in qs])
     need = {c for q in qs for c in q["candidates"]} | {a for v in liked.values() for a, _ in v}
     attrs = rd.load_attrs(R, need)
-    paths = rd.load_paths(R, args.split, [q["qid"] for q in qs], args.path_suffix) if args.method == "main" else {}
+    paths = {}
+    if args.method == "main" and args.path_strength:
+        paths = {k: [(edge_tag(v, a, b), t) for t, v, a, b in lst] for k, lst in
+                 rd.load_path_details(R, args.split, [q["qid"] for q in qs], args.path_suffix).items()}
+    elif args.method == "main":
+        paths = rd.load_paths(R, args.split, [q["qid"] for q in qs], args.path_suffix)
     wiki, wiki_tag = {}, None
     if args.method == "b3":
         wiki_tag = args.wiki_tag or (re.sub(r"[^A-Za-z0-9._-]+", "_", args.model) if args.model else None)
@@ -395,19 +463,30 @@ def main():
         return
 
     out_runs = f"{R}/outputs/llm_runs/{name}_{args.split}.jsonl"
-    done = {}
+
+    def setup(model, effort):
+        return model + (f" (reasoning effort {effort})" if effort else "")
+
+    mine = setup(args.model, args.reasoning_effort)
+    done, others = {}, set()
     if os.path.exists(out_runs):
-        with open(out_runs, encoding="utf-8") as f:
+        with open(out_runs, encoding="utf-8", errors="replace") as f:  # a half-written line must not stop the run
             for line in f:
                 try:
                     r = json.loads(line)
                 except ValueError:
                     continue
-                if r.get("error") is None and r.get("prompt_sha1") == shas.get(r.get("qid")):
+                theirs = setup(r.get("model") or args.model, r.get("reasoning_effort"))
+                if theirs != mine:
+                    others.add(theirs)
+                elif r.get("error") is None and r.get("prompt_sha1") == shas.get(r.get("qid")):
                     done[r["qid"]] = r
+    if others:  # never mix two models (or reasoning efforts) in one run file, and never reuse another one's answer
+        sys.exit(f"{out_runs} already holds answers from {sorted(others)}, not from {mine}. Use another --name "
+                 f"(without --name, other models and reasoning efforts get their own name automatically).")
     todo = [q for q in qs if q["qid"] not in done]
     workers = args.workers or (1 if ":11434" in args.base_url else 16)
-    client = ChatClient(args.base_url, args.model, args.api_key_env)
+    client = ChatClient(args.base_url, args.model, args.api_key_env, reasoning_effort=args.reasoning_effort)
     print(f"{len(done)} already answered, {len(todo)} to ask, {workers} in parallel -> {out_runs}", flush=True)
 
     def ask(q):
@@ -415,6 +494,8 @@ def main():
         rec = dict(qid=q["qid"], name=name, method=args.method, split=args.split, prompt_version=PROMPT_VERSION,
                    prompt_sha1=shas[q["qid"]], model=args.model, approx_prompt_tokens=rd.approx_tokens(
                        msgs[0]["content"] + msgs[1]["content"]))
+        if args.reasoning_effort:
+            rec["reasoning_effort"] = args.reasoning_effort
         try:
             r = client.chat(msgs, max_tokens=args.max_tokens)
             ok, picks, reasons = parse_answer(r["text"], len(q["candidates"]), cot=args.cot)
@@ -423,6 +504,8 @@ def main():
                        picks=picks, picked=[q["candidates"][i] for i in picks], reasons=reasons)
             if args.cot:
                 rec["evidence"] = parse_evidence(r["text"])
+            if client.dropped:  # kept per answer, so the report still shows it after the run is resumed
+                rec["server_refused"] = list(client.dropped)
         except LLMError as e:
             rec.update(text=None, error=str(e))
         return rec
@@ -471,12 +554,15 @@ def main():
 
     recs = [done[q["qid"]] for q in qs if q["qid"] in done]
     usage = [r.get("usage") or {} for r in recs]
+    thinking = stats([(u.get("completion_tokens_details") or {}).get("reasoning_tokens") for u in usage])
     summary = {
         "name": name, "method": args.method, "split": args.split, "model": args.model,
+        "model_reported": sorted({r["model_reported"] for r in recs if r.get("model_reported")}),
         "prompt_version": PROMPT_VERSION, "limit": args.limit, "questions": len(qs), "answered": n_pred,
         "missing": len(qs) - n_pred,
         "prompt_tokens": stats([u.get("prompt_tokens") for u in usage]),
         "completion_tokens": stats([u.get("completion_tokens") for u in usage]),
+        "reasoning_tokens": thinking,  # thinking tokens (OpenAI reasoning models); already inside completion_tokens
         "approx_prompt_tokens": stats(approx),
         "latency_s": stats([r.get("latency_s") for r in recs]),
         "json_unreadable": sum(not r["json_ok"] for r in recs),
@@ -485,14 +571,21 @@ def main():
         "questions_with_filled_slots": n_filled_q, "filled_slots": n_filled_slots,
         "settings": {"path_suffix": args.path_suffix, "wiki_tag": wiki_tag, "wiki_words": args.wiki_words,
                      "hint": args.hint, "order": args.order, "shortlist": args.shortlist, "cot": args.cot,
-                     "max_tokens": args.max_tokens, "liked_top_k": rd.LIKED_TOP_K},
+                     "max_tokens": args.max_tokens, "liked_top_k": rd.LIKED_TOP_K,
+                     "reasoning_effort": args.reasoning_effort, "path_strength": args.path_strength},
         "wall_time_min_this_run": round((time.time() - t_start) / 60, 1),
-        "server_refused": client.dropped,
+        "server_refused": sorted(set(client.dropped) | {p for r in recs for p in r.get("server_refused") or []}),
     }
     with open(f"{R}/reports/llm_run_{name}_{args.split}.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=1, ensure_ascii=False)
     print(json.dumps({k: summary[k] for k in ("answered", "missing", "json_unreadable", "questions_with_filled_slots",
                                               "prompt_tokens")}, ensure_ascii=False))
+    if thinking and thinking["max"] > 0:
+        print(f"the model thought before answering: {thinking['mean']} tokens per answer on average (max "
+              f"{thinking['max']}), billed as output" + (" -- although --reasoning-effort none was sent"
+                                                          if args.reasoning_effort == "none" else ""))
+    if summary["server_refused"]:
+        print(f"the server refused {summary['server_refused']}; they were dropped (see the run report)")
     print(f"predictions -> {pred_path}")
     if summary["missing"]:
         print(f"{summary['missing']} questions have no answer yet; run the same command again to retry only those")

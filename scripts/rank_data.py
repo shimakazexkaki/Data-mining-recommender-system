@@ -83,6 +83,21 @@ def load_paths(root, split, qids, suffix=""):
     return out
 
 
+def load_path_details(root, split, qids, suffix=""):
+    """(qid, candidate) -> [(path_text, via, rel1, rel2), ...] in path_rank order (for llm_rank.py --path-strength)."""
+    con = _con()
+    con.execute("CREATE TABLE q (qid VARCHAR)")
+    con.executemany("INSERT INTO q VALUES (?)", [(x,) for x in set(qids)])
+    rows = con.execute(f"""
+        SELECT p.qid, p.candidate, p.path_text, p.via, p.rel1, p.rel2
+        FROM read_parquet('{root}/data/inputs/kg_paths_{split}{suffix}.parquet') p JOIN q USING (qid)
+        ORDER BY p.qid, p.candidate, p.path_rank""").fetchall()
+    out = {}
+    for qid, c, t, via, r1, r2 in rows:
+        out.setdefault((qid, c), []).append((t, via, r1, r2))
+    return out
+
+
 def load_path_scores(root, split, qids, suffix=""):
     """(qid, candidate) -> sum of its path scores (the KG-only score of kg_only_rank.py / kg05)."""
     con = _con()
