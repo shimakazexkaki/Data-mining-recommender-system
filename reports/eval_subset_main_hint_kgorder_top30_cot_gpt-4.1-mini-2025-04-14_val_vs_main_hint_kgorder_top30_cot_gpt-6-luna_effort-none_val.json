@@ -1,0 +1,32 @@
+{
+ "method": "main_hint_kgorder_top30_cot_gpt-4.1-mini-2025-04-14",
+ "split": "val",
+ "questions_scored": 1000,
+ "questions_in_split": 3743,
+ "HR@10": 0.35,
+ "HR@10_ci95": 0.0296,
+ "NDCG@10": 0.2259,
+ "unknown_qid": 0,
+ "not_a_candidate": 0,
+ "duplicate_items": 0,
+ "compare": {
+  "other": "outputs/predictions/main_hint_kgorder_top30_cot_gpt-6-luna_effort-none_val.jsonl",
+  "common_questions": 1000,
+  "HR@10_this": 0.35,
+  "HR@10_other": 0.398,
+  "HR@10_diff": -0.048,
+  "HR@10_diff_ci95": [
+   -0.066,
+   -0.03
+  ],
+  "NDCG@10_this": 0.2259,
+  "NDCG@10_other": 0.2624,
+  "NDCG@10_diff": -0.0365,
+  "NDCG@10_diff_ci95": [
+   -0.0472,
+   -0.0254
+  ],
+  "this_hits_other_misses": 19,
+  "other_hits_this_misses": 67
+ }
+}

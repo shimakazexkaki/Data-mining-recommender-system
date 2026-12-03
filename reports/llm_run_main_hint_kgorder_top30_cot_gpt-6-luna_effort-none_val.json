@@ -1,0 +1,80 @@
+{
+ "name": "main_hint_kgorder_top30_cot_gpt-6-luna_effort-none",
+ "method": "main",
+ "split": "val",
+ "model": "gpt-6-luna",
+ "model_reported": [
+  "gpt-6-luna"
+ ],
+ "prompt_version": "rank-v1",
+ "limit": 1000,
+ "questions": 1000,
+ "answered": 1000,
+ "missing": 0,
+ "prompt_tokens": {
+  "n": 1000,
+  "mean": 2447.3,
+  "sd": 611.2,
+  "min": 1260,
+  "p50": 2403,
+  "p95": 3468,
+  "max": 4022
+ },
+ "completion_tokens": {
+  "n": 1000,
+  "mean": 657.6,
+  "sd": 222.2,
+  "min": 242,
+  "p50": 656,
+  "p95": 1133,
+  "max": 1569
+ },
+ "reasoning_tokens": {
+  "n": 1000,
+  "mean": 0,
+  "sd": 0.0,
+  "min": 0,
+  "p50": 0,
+  "p95": 0,
+  "max": 0
+ },
+ "approx_prompt_tokens": {
+  "n": 1000,
+  "mean": 2345.6,
+  "sd": 565.4,
+  "min": 1252,
+  "p50": 2305,
+  "p95": 3291,
+  "max": 3810
+ },
+ "latency_s": {
+  "n": 1000,
+  "mean": 4.4,
+  "sd": 1.0,
+  "min": 2.2,
+  "p50": 4.33,
+  "p95": 6.34,
+  "max": 8.82
+ },
+ "json_unreadable": 1,
+ "cut_off_by_max_tokens": 0,
+ "cot_evidence_unreadable": 0,
+ "questions_with_filled_slots": 8,
+ "filled_slots": 9,
+ "settings": {
+  "path_suffix": "",
+  "wiki_tag": null,
+  "wiki_words": 30,
+  "hint": true,
+  "order": "kg",
+  "shortlist": 30,
+  "cot": true,
+  "max_tokens": 2000,
+  "liked_top_k": 20,
+  "reasoning_effort": "none"
+ },
+ "wall_time_min_this_run": 9.2,
+ "server_refused": [
+  "max_tokens (renamed max_completion_tokens)"
+ ]
+}
