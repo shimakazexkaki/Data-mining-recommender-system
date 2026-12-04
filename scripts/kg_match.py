@@ -39,7 +39,7 @@ Outputs:
   outputs/predictions/kg_match_<split>.jsonl      the ranking as a prediction file (a KG-only method without an LLM)
 
 usage:
-  python scripts/kg_match.py --split val      # about 1.5 minutes on a laptop CPU
+  python scripts/kg_match.py --split val      # about 2 minutes on a laptop CPU
   python scripts/kg_match.py --split test     # after the settings are final; scored once with 06_evaluate.py
 """
 import argparse

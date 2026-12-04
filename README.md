@@ -143,7 +143,7 @@ python scripts/llm_rank.py --method main  --split val --limit 1000 --hint --orde
 python scripts/b3_build_wiki.py --splits val --limit 1000 $B
 python scripts/llm_rank.py --method b3 --split val --limit 1000 --wiki-words 23 $B
 
-# match：先產生 KG match 的排名和文字證據（不用 GPU，約 1.5 分鐘），再推薦
+# match：先產生 KG match 的排名和文字證據（不用 GPU，約 2 分鐘），再推薦
 python scripts/kg_match.py --split val
 python scripts/llm_rank.py --method match --split val --limit 1000 --order kg --anchor $B   # -> match_kgorder_top30_anchor
 
@@ -197,7 +197,7 @@ python scripts/eval_subset.py . val outputs/predictions/main_val.jsonl main --co
 **KG match**（3.1 實驗 13）：用 KG 判斷候選和這個人的口味合不合。它輸出一份排名，也輸出 `match` 要用的文字證據。不需要 GPU。
 
 ```bash
-python scripts/kg_match.py --split val          # 約 1.5 分鐘 → data/processed/kg_match_val.parquet、kg_match_taste_val.parquet、outputs/predictions/kg_match_val.jsonl
+python scripts/kg_match.py --split val          # 約 2 分鐘 → data/processed/kg_match_val.parquet、kg_match_taste_val.parquet、outputs/predictions/kg_match_val.jsonl
 python scripts/eval_subset.py . val outputs/predictions/kg_match_val.jsonl kg_match --compare outputs/predictions/kg_only_val.jsonl
 
 # 模型已經 commit，改了特徵才需要重新訓練。這行會覆蓋 reports/kg_match_*
@@ -810,7 +810,7 @@ python scripts/cf_kg_ltr_rank.py --split test --features clean   # → outputs/p
    ```bash
    git fetch && git checkout kg-match-prompt && git pull
    pip install -r requirements.txt               # kg_match.py 要用 lightgbm
-   python scripts/kg_match.py --split val        # 約 1.5 分鐘，不用 GPU。產生排名和文字證據
+   python scripts/kg_match.py --split val        # 約 2 分鐘，不用 GPU。產生排名和文字證據
    B="--base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct"
    python scripts/llm_rank.py --method match --split val --limit 1000 --order kg --anchor $B   # 主要版本
    python scripts/llm_rank.py --method match --split val --limit 1000 --order kg $B            # 不限制換幾位
@@ -1146,7 +1146,7 @@ HW3/
 | kg05 | `python scripts/kg05_check_kg.py .`（預設就是主版本和 `_date`） | 約 30 秒 |
 | 05 | `python scripts/05_check_questions.py . data/interim/kg_degree.parquet` | 約 5 秒 |
 | 06 | `python scripts/b5_mostpop_random.py . val`，再跑 `python scripts/06_evaluate.py . val outputs/predictions/b5_mostpop_val.jsonl b5_mostpop` | 幾秒 |
-| KG match | `python scripts/kg_match_tune.py . --ablation`，再跑 `python scripts/kg_match.py --split val` | 約 8 分鐘和 1.5 分鐘。模型已經 commit，平常只要跑後面那一行 |
+| KG match | `python scripts/kg_match_tune.py . --ablation`，再跑 `python scripts/kg_match.py --split val` | 約 8 分鐘和 2 分鐘。模型已經 commit，平常只要跑後面那一行 |
 | fam01 | 先下載 `json-dumps/<日期>/area.tar.xz`（34 MB）解出 `mbdump/area`，再跑 `python scripts/fam01_build_probe_set.py . work/mbraw/mbdump work/mbparq work/mb_area/mbdump/area work/mb/artists.parquet` | 約 1 分鐘 |
 
 安裝套件：`pip install -r requirements.txt`。所有隨機抽樣都用 md5 加固定種子，換電腦、換版本也會得到同樣的結果。
