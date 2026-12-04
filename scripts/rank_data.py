@@ -14,6 +14,7 @@ import duckdb
 
 LIKED_MIN_PLAYS = 5   # config/manifest.json: liked artists = >= 5 plays in 2024
 LIKED_TOP_K = 20      # the top-20 liked artists (by plays) go into the prompt
+LABELS_COLUMN = {"val": "top_labels_val", "test": "top_labels"}   # each split its own cut
 
 
 def _con():
@@ -51,13 +52,14 @@ def load_liked(root, user_ids, top_k=LIKED_TOP_K, min_plays=LIKED_MIN_PLAYS):
     return out
 
 
-def load_attrs(root, artists):
-    """artist -> dict(name, type, area, begin_year, genres[list], labels[list])  (kg/artist_attributes.parquet)."""
+def load_attrs(root, artists, split):
+    """artist -> dict(name, type, area, begin_year, genres[list], labels[list])  (kg/artist_attributes.parquet).
+    The labels are the main ones at the start of `split`. The other attributes have no time stamp."""
     con = _con()
     con.execute("CREATE TABLE a (artist VARCHAR)")
     con.executemany("INSERT INTO a VALUES (?)", [(x,) for x in set(artists)])
     rows = con.execute(f"""
-        SELECT t.artist, coalesce(t.name, p.name), t.type, t.area, t.begin_year, t.genres, t.top_labels
+        SELECT t.artist, coalesce(t.name, p.name), t.type, t.area, t.begin_year, t.genres, t.{LABELS_COLUMN[split]}
         FROM a JOIN read_parquet('{root}/data/inputs/kg/artist_attributes.parquet') t USING (artist)
         LEFT JOIN read_parquet('{root}/data/inputs/artist_popularity_2024.parquet') p USING (artist)""").fetchall()
     out = {}

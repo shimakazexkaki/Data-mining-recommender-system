@@ -509,7 +509,7 @@ def main():
                     "as common as among little-known artists in general):\n" + t for k, t in taste.items() if facts and t}
     liked = rd.load_liked(R, [q["user_id"] for q in qs])
     need = {c for q in qs for c in q["candidates"]} | {a for v in liked.values() for a, _ in v}
-    attrs = rd.load_attrs(R, need)
+    attrs = rd.load_attrs(R, need, args.split)
     paths = {}
     if args.method == "main" and args.path_strength:
         paths = {k: [(edge_tag(v, a, b), t) for t, v, a, b in lst] for k, lst in

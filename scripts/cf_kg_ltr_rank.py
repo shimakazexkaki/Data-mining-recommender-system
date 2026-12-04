@@ -117,7 +117,7 @@ class Context:
             self.starts.setdefault((qid, c), []).append(a)
         self.liked = rd.load_liked(root, list({q["user_id"] for q in qs}), top_k=10 ** 6)  # every artist >= 5 plays
         need = cands | {a for v in self.liked.values() for a, _ in v}
-        self.attrs = rd.load_attrs(root, need)
+        self.attrs = rd.load_attrs(root, need, split)
         self.pop = {a: (l or 0, p or 0) for a, l, p in con.execute(
             f"SELECT artist, listeners_2024, plays_2024 FROM read_parquet('{root}/data/inputs/artist_popularity_2024.parquet')"
         ).fetchall()}

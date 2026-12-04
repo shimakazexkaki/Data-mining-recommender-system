@@ -89,7 +89,7 @@ def main():
         for q in rd.select_questions(rd.load_questions(R, sp.strip()), args.limit):
             artists.extend(q["candidates"])
     artists = list(dict.fromkeys(artists))
-    attrs = rd.load_attrs(R, artists)
+    attrs = rd.load_attrs(R, artists, "test")   # one profile serves both splits (README section 7, known issue 4)
     neigh = rd.load_neighbors(R, artists, args.neighbors)
 
     prompts, shas = {}, {}
