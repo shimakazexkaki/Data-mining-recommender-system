@@ -76,7 +76,11 @@
       "other": "teacher, family and other artist-artist relationships"
     },
     "time_filter_main": "strict",
-    "time_filter_note": "strict = relation/release dated before 2025-07-01 AND its MusicBrainz row last edited before 2025-07-01; date = only the dates. Paths with the date filter are kept as kg_paths_*_date.parquet for sensitivity analysis.",
+    "time_filter_columns": {
+      "val": "ok_strict_val",
+      "test": "ok_strict"
+    },
+    "time_filter_note": "strict = relation/release dated before the cut AND its MusicBrainz row last edited before the cut; date = only the dates. Each split uses the cut at its own start: validation 2025-01-01 (ok_*_val), test 2025-07-01 (ok_*). Before 2026-12-04 validation also used the test cut (mode strict_testcut). Paths with the date filter are kept as kg_paths_*_date.parquet for sensitivity analysis.",
     "excluded": "special artists (Various Artists, [unknown], ...) and special labels ([no label], ...)",
     "path_search": {
       "start": "all liked artists (>= 5 plays in 2024)",

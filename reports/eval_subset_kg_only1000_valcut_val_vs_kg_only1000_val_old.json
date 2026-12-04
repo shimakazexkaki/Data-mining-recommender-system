@@ -1,0 +1,32 @@
+{
+ "method": "kg_only1000_valcut",
+ "split": "val",
+ "questions_scored": 1000,
+ "questions_in_split": 3743,
+ "HR@10": 0.345,
+ "HR@10_ci95": 0.0295,
+ "NDCG@10": 0.2279,
+ "unknown_qid": 0,
+ "not_a_candidate": 0,
+ "duplicate_items": 0,
+ "compare": {
+  "other": "work\\kg_only1000_val_old.jsonl",
+  "common_questions": 1000,
+  "HR@10_this": 0.345,
+  "HR@10_other": 0.36,
+  "HR@10_diff": -0.015,
+  "HR@10_diff_ci95": [
+   -0.026,
+   -0.004
+  ],
+  "NDCG@10_this": 0.2279,
+  "NDCG@10_other": 0.2338,
+  "NDCG@10_diff": -0.0059,
+  "NDCG@10_diff_ci95": [
+   -0.0109,
+   -0.001
+  ],
+  "this_hits_other_misses": 8,
+  "other_hits_this_misses": 23
+ }
+}

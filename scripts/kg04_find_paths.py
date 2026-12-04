@@ -11,14 +11,21 @@ Reads only method-side files (data/inputs): questions, user_history_2024, the KG
       relation weights (first guess, to be tuned on validation): member_of 1.0, collaboration 0.9, co_credited 0.8,
       label 0.6, other 0.3; specificity = 1 / log2(2 + size of the middle node); liking = log2(1 + plays_2024)
   diversity: at most one path per middle node and one per liked artist, then the best K (=3) per candidate
+  time filter (see kg03): each split uses the cut at its own start, so its paths contain no relation added to
+      MusicBrainz after its answers started to be heard:
+        strict          validation -> ok_strict_val (cut 2025-01-01), test -> ok_strict (cut 2025-07-01)   [main KG]
+        date            validation -> ok_date_val,                    test -> ok_date
+        strict_testcut  both splits -> ok_strict (the first build, where validation also used the test cut; for comparison)
+        date_testcut    both splits -> ok_date
+      the hub sizes (artist neighbours, label sizes) are counted on the same filtered graph, per split
 Output: data/inputs/kg_paths_<split>.parquet
   qid, candidate, path_rank, via, start_artist, mid, rel1, rel2, score, n_paths_all, path_text
-usage: python kg04_find_paths.py <root> <mode: strict|date> [D_ARTIST=100] [D_LABEL=500] [exclude_rels=comma list, for ablation] [out_suffix] [splits=val,test]
+usage: python kg04_find_paths.py <root> <mode: strict|date|strict_testcut|date_testcut> [D_ARTIST=100] [D_LABEL=500] [exclude_rels=comma list, for ablation] [out_suffix] [splits=val,test]
 """
-import json, os, sys
+import json, os, sys, tempfile
 import duckdb
 
-ROOT, MODE = sys.argv[1], sys.argv[2]
+ROOT, MODE = sys.argv[1].replace("\\", "/"), sys.argv[2]
 D_ARTIST = int(sys.argv[3]) if len(sys.argv) > 3 else 100
 D_LABEL = int(sys.argv[4]) if len(sys.argv) > 4 else 500
 EXCLUDE = [r for r in (sys.argv[5] if len(sys.argv) > 5 else "").split(",") if r]
@@ -26,24 +33,26 @@ SUFFIX = sys.argv[6] if len(sys.argv) > 6 else ""
 SPLITS = (sys.argv[7] if len(sys.argv) > 7 else "val,test").split(",")
 K, BATCH = 3, 800
 INP, KG = f"{ROOT}/data/inputs", f"{ROOT}/data/inputs/kg"
-OK = {"strict": "ok_strict", "date": "ok_date"}[MODE]
+OK_COL = {"strict": {"val": "ok_strict_val", "test": "ok_strict"}, "date": {"val": "ok_date_val", "test": "ok_date"},
+          "strict_testcut": {"val": "ok_strict", "test": "ok_strict"}, "date_testcut": {"val": "ok_date", "test": "ok_date"}}[MODE]
 W = "CASE {r} WHEN 'member_of' THEN 1.0 WHEN 'collaboration' THEN 0.9 WHEN 'co_credited' THEN 0.8 " \
     "WHEN 'released_on' THEN 0.6 WHEN 'label_relation' THEN 0.6 ELSE 0.3 END"
 excl = "(" + ",".join(f"'{r}'" for r in EXCLUDE) + ")" if EXCLUDE else "('')"
 
 con = duckdb.connect()
 con.execute("SET enable_progress_bar=false; SET memory_limit='5GB'; SET threads=2; SET preserve_insertion_order=false; "
-            "SET temp_directory='/tmp/duckdb_kg4'")
-con.execute(f"CREATE TABLE ea AS SELECT src, dst, rel, phrase FROM read_parquet('{KG}/edges_artist/*.parquet') WHERE {OK} AND rel NOT IN {excl}")
-con.execute("CREATE TABLE deg AS SELECT src AS artist, count(DISTINCT dst) AS deg FROM ea GROUP BY 1")
-con.execute(f"""CREATE TABLE el AS SELECT artist, label, phrase, rel
-               FROM read_parquet('{KG}/edges_label/*.parquet') WHERE {OK} AND rel NOT IN {excl}""")
-con.execute("CREATE TABLE lsize AS SELECT label, count(DISTINCT artist) AS size FROM el GROUP BY 1")
+            f"SET temp_directory='{os.path.join(tempfile.gettempdir(), 'duckdb_kg4')}'".replace("\\", "/"))
 con.execute(f"CREATE TABLE nodes AS SELECT * FROM read_parquet('{KG}/nodes/*.parquet')")
 con.execute(f"""CREATE TABLE pnames AS SELECT artist AS id, name FROM read_parquet('{INP}/artist_popularity_2024.parquet')""")
 con.execute(f"CREATE TABLE hist AS SELECT * FROM read_parquet('{INP}/user_history_2024/*.parquet')")
 
 for split in SPLITS:
+    OK = OK_COL[split]  # the time filter of this split
+    con.execute(f"CREATE OR REPLACE TABLE ea AS SELECT src, dst, rel, phrase FROM read_parquet('{KG}/edges_artist/*.parquet') WHERE {OK} AND rel NOT IN {excl}")
+    con.execute("CREATE OR REPLACE TABLE deg AS SELECT src AS artist, count(DISTINCT dst) AS deg FROM ea GROUP BY 1")
+    con.execute(f"""CREATE OR REPLACE TABLE el AS SELECT artist, label, phrase, rel
+                   FROM read_parquet('{KG}/edges_label/*.parquet') WHERE {OK} AND rel NOT IN {excl}""")
+    con.execute("CREATE OR REPLACE TABLE lsize AS SELECT label, count(DISTINCT artist) AS size FROM el GROUP BY 1")
     con.execute(f"""CREATE OR REPLACE TABLE qc AS
         SELECT qid, user_id, unnest(candidates) AS cand FROM read_json('{INP}/questions_{split}.jsonl',
           columns={{'qid': 'VARCHAR', 'split': 'VARCHAR', 'user_id': 'BIGINT', 'candidates': 'VARCHAR[]', 'seed': 'INTEGER'}})""")
@@ -76,12 +85,15 @@ for split in SPLITS:
             FROM q JOIN el e1 ON e1.artist = q.cand JOIN lsize s ON s.label = e1.label AND s.size <= {D_LABEL}
             JOIN el e2 ON e2.label = e1.label AND e2.artist <> q.cand
             JOIN liked lk ON lk.user_id = q.user_id AND lk.l = e2.artist""")
-    # diversity + top K
+    # diversity + top K. TIE: when two edges between the same nodes have the same weight (e.g. "released on" and
+    # "signed by" to the same label), pick by relation and phrase, so the same input always gives the same path text.
+    # (The first build had no such tie-break: about 1% of the kept paths can show the other, equally weighted phrase.)
+    TIE = "rel1, coalesce(rel2, ''), ph1, coalesce(ph2, '')"
     con.execute(f"""CREATE OR REPLACE TABLE top AS
         WITH a AS (SELECT *, count(*) OVER (PARTITION BY qid, cand) AS n_paths_all FROM paths_all),
-        b AS (SELECT * FROM a QUALIFY row_number() OVER (PARTITION BY qid, cand, coalesce(mid, 'direct:' || l) ORDER BY score DESC, l) = 1),
-        c AS (SELECT * FROM b QUALIFY row_number() OVER (PARTITION BY qid, cand, l ORDER BY score DESC, coalesce(mid, '')) = 1)
-        SELECT *, row_number() OVER (PARTITION BY qid, cand ORDER BY score DESC, l, coalesce(mid, '')) AS path_rank
+        b AS (SELECT * FROM a QUALIFY row_number() OVER (PARTITION BY qid, cand, coalesce(mid, 'direct:' || l) ORDER BY score DESC, l, {TIE}) = 1),
+        c AS (SELECT * FROM b QUALIFY row_number() OVER (PARTITION BY qid, cand, l ORDER BY score DESC, coalesce(mid, ''), {TIE}) = 1)
+        SELECT *, row_number() OVER (PARTITION BY qid, cand ORDER BY score DESC, l, coalesce(mid, ''), {TIE}) AS path_rank
         FROM c QUALIFY path_rank <= {K}""")
     out = f"{INP}/kg_paths_{split}{SUFFIX}.parquet"
     con.execute(f"""COPY (
@@ -97,7 +109,7 @@ for split in SPLITS:
         ORDER BY t.qid, t.cand, t.path_rank) TO '{out}' (FORMAT PARQUET, COMPRESSION ZSTD)""")
     n_pairs = con.execute("SELECT count(*) FROM qc").fetchone()[0]
     n_with = con.execute("SELECT count(*) FROM (SELECT DISTINCT qid, cand FROM paths_all)").fetchone()[0]
-    print(f"{split}: {n_with:,} of {n_pairs:,} (question, candidate) pairs have >= 1 path ({n_with/n_pairs:.1%}); "
+    print(f"{split} [{OK}]: {n_with:,} of {n_pairs:,} (question, candidate) pairs have >= 1 path ({n_with/n_pairs:.1%}); "
           f"{con.execute('SELECT count(*) FROM top').fetchone()[0]:,} paths kept -> {out}", flush=True)
 
 # record the settings of the main KG run in the manifest (the run without a suffix is the one methods use)
@@ -115,8 +127,11 @@ if SUFFIX == "" and not EXCLUDE:
                       "label_relation": "MusicBrainz artist-label relationship (recording contract, personal label, ...)",
                       "other": "teacher, family and other artist-artist relationships"},
         "time_filter_main": MODE,
-        "time_filter_note": "strict = relation/release dated before 2025-07-01 AND its MusicBrainz row last edited before 2025-07-01; "
-                            "date = only the dates. Paths with the date filter are kept as kg_paths_*_date.parquet for sensitivity analysis.",
+        "time_filter_columns": OK_COL,
+        "time_filter_note": "strict = relation/release dated before the cut AND its MusicBrainz row last edited before the cut; "
+                            "date = only the dates. Each split uses the cut at its own start: validation 2025-01-01 (ok_*_val), "
+                            "test 2025-07-01 (ok_*). Before 2026-12-04 validation also used the test cut (mode strict_testcut). "
+                            "Paths with the date filter are kept as kg_paths_*_date.parquet for sensitivity analysis.",
         "excluded": "special artists (Various Artists, [unknown], ...) and special labels ([no label], ...)",
         "path_search": {"start": "all liked artists (>= 5 plays in 2024)", "max_hops": 2, "paths_per_candidate": K,
                         "hub_max_artist_neighbours": D_ARTIST, "hub_max_label_artists": D_LABEL,
