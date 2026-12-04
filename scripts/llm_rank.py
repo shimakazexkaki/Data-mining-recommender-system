@@ -130,17 +130,17 @@ INFO_NOTE = {
              "A path starts at the candidate and ends at an artist this listener plays (not always one of the "
              "top artists listed above), for example "
              "\"A --[has member]--> B --[member of]--> C\" means A has member B, and B is a member of C."),
-    "match": " They were picked from a longer list because a music knowledge graph says they fit this listener.",
+    "match": " They were picked from a longer list by how well they fit this listener in a music knowledge graph.",
 }
 MATCH_FACTS_NOTE = (" Under a name you may see:\n"
-                    "- facts: type, place, birth or formation year and genres. (xN) means N times as common among this "
-                    "listener's artists as among little-known artists in general: the higher, the better it fits, and "
-                    "below 1 means less common than usual.\n"
+                    "- facts: type, place, birth or formation year and genres. (xN) means about N times as common among "
+                    "this listener's artists as among little-known artists in general. Above 1 fits this listener's taste, "
+                    "below 1 speaks against it, and no number says nothing either way.\n"
                     "- links: how the candidate is connected to artists this listener plays; [n] = played n times in 2024. "
                     "\"has member X (member of Y [12])\" means that X is a member of the candidate and also of Y, which "
                     "the listener plays.\n"
-                    "- around it: genres and place of the artists connected to it or on its labels, not of the candidate "
-                    "itself.\n")
+                    "- around it: the most common genres and place of the artists connected to it or on its labels, not of "
+                    "the candidate itself.\n")
 MATCH_ORDER_NOTE = (" They are listed from the best fit to the weakest. \"match\" is the estimated chance that this "
                     "listener starts playing the candidate.")
 
@@ -216,10 +216,10 @@ Reply with JSON only, in this format:
 USER_TEMPLATE_MATCH = USER_TEMPLATE.replace(
     "- Base your reasons on the information in this message and on what you reliably know. Do not invent facts.",
     "- A reason may use only what is printed under that candidate and in the listener's profile above. Never mention a link "
-    "to an artist that is not printed under that candidate.")
+    "to an artist that is not printed under that candidate. If nothing is known about a candidate, say so.")
 ANCHOR = ("The list is already sorted by fit, and C001-C010 are the best starting point. Start from them in this order. "
-          f"Change it only where the printed facts clearly speak for it: you may replace at most {MATCH_SWAPS} of these 10 with "
-          "candidates from further down, and you may move candidates up or down.\n")
+          f"Change it only where you have a clear reason: you may replace at most {MATCH_SWAPS} of these 10 with candidates "
+          "from further down, and you may move candidates up or down.\n")
 
 
 # ---------------------------------------------------------------- prompt building
@@ -276,8 +276,9 @@ def match_lines(m, chance, facts):
     """--method match: what follows a candidate's name. m = its record from kg_match.py"""
     out = [f" | match {100 * m['p']:.0f}%" if m["p"] >= 0.1 else f" | match {100 * m['p']:.1f}%"] if chance else []
     if facts:
-        out += [f"\n  {label}: {m[col]}" for label, col in (("facts", "own"), ("links", "links"), ("around it", "around"))
-                if m[col]]
+        known = [f"\n  {label}: {m[col]}" for label, col in (("facts", "own"), ("links", "links"), ("around it", "around"))
+                 if m[col]]
+        out += known or ["\n  nothing is known about this artist"]
     return out
 
 

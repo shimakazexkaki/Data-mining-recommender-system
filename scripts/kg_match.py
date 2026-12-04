@@ -1,4 +1,5 @@
-"""kg_match: how well each candidate fits this listener, judged only from the knowledge graph. No LLM.
+"""kg_match: how well each candidate fits this listener, judged from the knowledge graph and the listener's own plays.
+No LLM. Other listeners only count through listeners_2024 (how many people play an artist) and the co-credited edges.
 
 kg_only_rank.py scores a candidate by its (at most 3) stored paths, so it has nothing to say about the 4 out of 5
 candidates without a path. This script compares the candidate with ALL artists the listener played in 2024 and writes
@@ -25,8 +26,9 @@ Time filter: the KG always uses the split's own cut, as everywhere else (README 
 reads ok_strict. Genres, area, years and types have no time stamps (README section 7, known issue 5).
 
 The score comes from a small LightGBM ranker that kg_match_tune.py trains on validation answers. All features are
-constrained to be monotone: more evidence can never lower a score. This script reads only data/inputs/ and the model
-files. VALIDATION IS ALWAYS OUT-OF-FOLD: each val question is scored by the fold model that never saw its answer
+constrained to be monotone: a higher feature never lowers the score. Missing data can still raise it, because a missing
+value counts 0 and most candidates are below 0 (README section 7, known issue 8). This script reads only data/inputs/ and
+the model files. VALIDATION IS ALWAYS OUT-OF-FOLD: each val question is scored by the fold model that never saw its answer
 (fold_of), so the val output is fair input for the LLM methods. Test is scored by the model trained on all of val.
 
 Outputs:
@@ -68,7 +70,7 @@ FEATURES = (["link_direct", "link_via_artist", "link_via_label"]
 N_FACTS = 40               # candidates per question that get their evidence written out
 MAX_LINKS = {"direct": 2, "artist": 1, "label": 2}     # links written out per candidate, at most MAX_LINKS_ALL in total
 MAX_LINKS_ALL = 3
-TYPICAL = 1.5              # a value is typical for the listener from this over-representation on (used in the texts only)
+TYPICAL = 1.5              # texts only: values between 1 / 1.5 and 1.5 times as common as usual get no number
 
 
 def model_path(root, which):
@@ -239,8 +241,11 @@ def features(kg, ls):
 
 # ---------------------------------------------------------------- the evidence in words
 def lift_text(log_lift):
-    """(xN): the value is N times as common among the listener's artists as among cold artists"""
+    """(xN): the value is about N times as common among the listener's artists as among cold artists. Nothing when it is
+    about as common, or too rare to tell"""
     lift = float(np.exp(log_lift))
+    if 1 / TYPICAL < lift < TYPICAL:
+        return ""
     return f" (x{lift:.0f})" if lift >= TYPICAL or lift < 0.05 else f" (x{lift:.1f})"
 
 
@@ -260,16 +265,14 @@ def own_text(kg, ls, k, c):
 
 
 def around_text(kg, ls, k, c):
-    """what the artists linked to the candidate and its label mates are like: the 3 genres and the area that say most"""
+    """the 3 most common genres and the most common area of the artists linked to the candidate and of its label mates"""
     out = []
     for kind, top in (("genre", 3), ("area", 1)):
         share, places = {}, [p for p in (row(kg.shares[kind][src], c) for src in ("nb", "lab")) if len(p[0])]
         for v, s in (x for p in places for x in zip(*p)):
             share[v] = share.get(v, 0.0) + s / len(places)
-        L = ls.log_lift[kind][k]
-        fits = sorted((v for v in share if np.exp(L[v]) >= TYPICAL and share[v] >= 0.02), key=lambda v: (-share[v] * L[v], v))
-        usual = sorted((v for v in share if share[v] >= 0.1), key=lambda v: (-share[v], v))
-        out += [kg.facts[kind][1][v] + lift_text(L[v]) for v in (fits or usual)[:top]]
+        common = sorted(share, key=lambda v: (-round(share[v], 9), v))[:top]
+        out += [kg.facts[kind][1][v] + lift_text(ls.log_lift[kind][k][v]) for v in common]
     return ", ".join(out)
 
 

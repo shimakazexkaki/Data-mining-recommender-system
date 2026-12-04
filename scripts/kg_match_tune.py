@@ -1,7 +1,7 @@
 """kg_match_tune: train and check the KG match ranker (kg_match.py) on validation. Never touches test.
 
 Model: LightGBM LambdaRank on the 16 features of kg_match.py, one group of 100 candidates per question, every feature
-constrained to be monotone (more evidence never lowers a score). The only answers it reads are answers_val.
+constrained to be monotone (a higher value never lowers the score). The only answers it reads are answers_val.
   1. 5 fold models. The fold of a question is md5("fold|" + qid) % 5; each model is trained on the other 4 folds and
      scores its own fold, so every validation question is scored by a model that never saw its answer (out-of-fold).
      These fold models are what kg_match.py uses on validation.
