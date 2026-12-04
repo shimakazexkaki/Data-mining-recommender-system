@@ -42,7 +42,7 @@ Optional changes to the main method's prompt (all off by default; --hint and --o
   --anchor      with --order kg: tells the LLM to start from C001-C010 and to replace at most 3 of them, and holds it
                 to that: further picks from below C010 are dropped and C001-C010 fill the free places (without a reason).
                 The run file keeps the LLM's own picks.
-  --no-facts    ablation: the same candidates in the same order, but only their names.
+  --no-facts    ablation: the same candidates in the same order, without the facts, the links and the listener's profile.
   Output names: match_top30, match_kgorder_top30, match_kgorder_top30_anchor, ..._nofacts.
 
 Reads only data/inputs/ (and data/processed/ for the B3 wiki and kg_match). Never reads data/answer_key/ or data/analysis/.
@@ -432,7 +432,7 @@ def main():
     ap.add_argument("--anchor", action="store_true",
                     help=f"match with --order kg: the LLM starts from C001-C010 and may replace at most {MATCH_SWAPS} of them")
     ap.add_argument("--no-facts", action="store_true",
-                    help="match only (ablation): the same candidates and order, names only")
+                    help="match only (ablation): the same candidates and order, without facts, links and profile")
     ap.add_argument("--cot", action="store_true",
                     help="main only: structured chain of thought (list the evidence of every candidate with a path, "
                          "then rank)")

@@ -18,8 +18,8 @@ Outputs: reports/kg_match_model_<fold0..fold4|final>.txt, reports/kg_match_tunin
 Then run:  python scripts/kg_match.py --split val
 
 usage:
-  python scripts/kg_match_tune.py                # about 5 minutes on a laptop CPU
-  python scripts/kg_match_tune.py --ablation     # about 25 minutes
+  python scripts/kg_match_tune.py                # about 2 minutes on a laptop CPU
+  python scripts/kg_match_tune.py --ablation     # about 8 minutes
 """
 import argparse
 import hashlib
