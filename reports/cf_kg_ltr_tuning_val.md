@@ -30,7 +30,7 @@ Written by `scripts/cf_kg_ltr_tune.py`. LightGBM LambdaRank that starts from B4 
 | clean = + kg + cf_over_kg + endpoints + confirm | 0.7310 | 0.4915 | +0.0150 [0.0075, 0.0224] | +0.0118 [0.0067, 0.0167] | 131／75 |
 | full = clean + popularity, genres, area | 0.7318 | 0.4946 | +0.0158 [0.0077, 0.0238] | +0.0149 [0.0099, 0.02] | 140／81 |
 
-## 4. Final models (trained on all validation): share of the split gain, top 12
+## 4. Final models (all validation: 80% to fit, 20% to decide when to stop): share of the split gain, top 12
 
 - **clean** (101 rounds): cf rank 27%, cf / max cf in question 15%, question: top-1 / top-2 cf 11%, cf z-score in question 7%, kg score / max in question 5%, endpoints: min 2024 listeners of start 4%, cf over KG: neighbours played 4%, ln(1 + label edges) 4%, kg rank 3%, confirm: max link / max cf 3%, ln(1 + cf) 2%, best path score 2%
 - **full** (104 rounds): cf rank 20%, cf / max cf in question 18%, question: top-1 / top-2 cf 10%, cf z-score in question 9%, kg score / max in question 4%, genre overlap (play-weighted, / profile) 3%, endpoints: min 2024 listeners of start 3%, ln(1 + label edges) 3%, cf over KG: neighbours played 3%, confirm: max link / max cf 3%, ln(1 + 2024 plays) 2%, best path score 2%

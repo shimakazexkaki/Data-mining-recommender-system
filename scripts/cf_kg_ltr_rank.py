@@ -207,6 +207,8 @@ def main():
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--name", default=None)
     args = ap.parse_args()
+    if args.limit and not args.name:
+        ap.error("--limit writes only some of the questions: give that file its own --name")
     R, t0 = args.root, time.time()
     path = f"{R}/reports/cf_kg_ltr_{args.features}_model.txt"
     if not os.path.exists(path):

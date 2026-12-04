@@ -13,7 +13,8 @@ Uses only validation (answers_val is the only answer file read). Three checks, t
   2. The team's usual check: train on the 2,743 questions outside the first 1,000 (rank_data.select_questions),
      score the first 1,000 once -> outputs/predictions/cf_kg_ltr_<features>_1000_val.jsonl.
   3. --ablation: the cross-validation of 1. for each group of features added on top of B4.
-  Final models: trained on all 3,743 questions -> reports/cf_kg_ltr_<features>_model.txt, read by cf_kg_ltr_rank.py.
+  Final models: all 3,743 questions (2,995 to fit, 748 to decide when to stop) -> reports/cf_kg_ltr_<features>_model.txt,
+  read by cf_kg_ltr_rank.py.
 Reports: reports/cf_kg_ltr_tuning_val.md / .json. Never touches test.
 
 usage:
@@ -184,7 +185,7 @@ def write_md(R, out):
     if out["ablation_cv"]:
         L += ["", "## 3. Feature groups (5-fold cross-validation, all validation)", "", head]
         L += [row(name, r) for name, r in out["ablation_cv"].items()]
-    L += ["", "## 4. Final models (trained on all validation): share of the split gain, top 12", ""]
+    L += ["", "## 4. Final models (all validation: 80% to fit, 20% to decide when to stop): share of the split gain, top 12", ""]
     for fs, m in out["final_models"].items():
         top = list(m["gain_share"].items())[:12]
         L += [f"- **{fs}** ({m['rounds']} rounds): " + ", ".join(f"{n} {g:.0%}" for n, g in top)]
