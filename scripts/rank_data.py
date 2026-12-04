@@ -110,6 +110,23 @@ def load_path_scores(root, split, qids, suffix=""):
     return {(qid, c): s for qid, c, s in rows}
 
 
+def match_path(root, split, what=""):
+    return f"{root}/data/processed/kg_match_{what}{split}.parquet"
+
+
+def load_match(root, split, qids):
+    """What kg_match.py wrote for llm_rank.py --method match:
+    (qid, candidate) -> dict(rank, p, own, links, around) for all 100 candidates, and qid -> the listener's taste in words."""
+    con = _con()
+    con.execute("CREATE TABLE q (qid VARCHAR)")
+    con.executemany("INSERT INTO q VALUES (?)", [(x,) for x in set(qids)])
+    rows = con.execute(f"""SELECT m.qid, m.candidate, m.rank, m.p, m.own, m.links, m.around
+                           FROM read_parquet('{match_path(root, split)}') m JOIN q USING (qid)""").fetchall()
+    taste = con.execute(f"""SELECT t.qid, t.taste FROM read_parquet('{match_path(root, split, "taste_")}') t
+                            JOIN q USING (qid)""").fetchall()
+    return {(r[0], r[1]): dict(zip(("rank", "p", "own", "links", "around"), r[2:])) for r in rows}, dict(taste)
+
+
 def load_neighbors(root, artists, per_artist=8):
     """artist -> [(phrase, neighbour name), ...] from the strict KG, most specific relations first.
     Used only as input facts for the B3 wiki pages."""

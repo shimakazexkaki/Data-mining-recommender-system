@@ -1,4 +1,4 @@
-"""llm_rank: the LLM recommenders B1, B2, B3, the main method, and the attributes-only ablation.
+"""llm_rank: the LLM recommenders B1, B2, B3, the main method, the attributes-only ablation, and the KG match method.
 
 Every method uses the SAME prompt template, the SAME 100 candidates in the SAME (shuffled) order, the same list of
 liked artists, the same LLM settings (llm_client.py) and the same output parsing. The only thing that changes is the
@@ -9,6 +9,8 @@ information printed after each candidate's name:
   b3     name + a short LLM-written profile (wiki page)     (built first with b3_build_wiki.py)
   attrs  name + type, area, start year, genres, top labels  (ablation: the main method without paths)
   main   attrs + up to 3 KG paths from kg_paths_<split>.parquet (candidate -> ... -> an artist the user plays)
+  match  type, area, year and genres with how typical each is for THIS listener, the candidate's strongest links to
+         artists the listener plays, and what the artists around it are like. Written by kg_match.py, see below.
 
 Optional changes to the main method's prompt (all off by default; --hint and --order kg were chosen on validation):
   --hint        adds a short paragraph on how to use the paths (connected candidates are more likely; 1-step,
@@ -32,7 +34,18 @@ Optional changes to the main method's prompt (all off by default; --hint and --o
   Without --name the output name becomes main_hint, main_kgorder or main_hint_kgorder, plus _strength with
   --path-strength, _top<N> with --shortlist and _cot with --cot (e.g. main_hint_kgorder_strength_top30_cot).
 
-Reads only data/inputs/ (and data/processed/ for the B3 wiki). Never reads data/answer_key/ or data/analysis/.
+--method match (run python scripts/kg_match.py --split <split> first):
+  It shows only the best --shortlist N candidates of kg_match.py (default 30, at most 40) and adds a short profile of what
+  stands out in the listener's taste. Validation uses kg_match.py's out-of-fold ranking.
+  --order kg    lists them best first (C001-C010 = kg_match.py's own top 10) and prints each one's estimated chance.
+                Without it they come in the question's own random order, without the chance.
+  --anchor      with --order kg: tells the LLM to start from C001-C010 and to replace at most 3 of them, and holds it
+                to that: further picks from below C010 are dropped and C001-C010 fill the free places (without a reason).
+                The run file keeps the LLM's own picks.
+  --no-facts    ablation: the same candidates in the same order, but only their names.
+  Output names: match_top30, match_kgorder_top30, match_kgorder_top30_anchor, ..._nofacts.
+
+Reads only data/inputs/ (and data/processed/ for the B3 wiki and kg_match). Never reads data/answer_key/ or data/analysis/.
 
 Outputs (NAME = --name, default = the method; SPLIT = val | test):
   outputs/llm_runs/NAME_SPLIT.jsonl          one record per LLM call (raw answer, usage, parse result). Appended as answers
@@ -66,6 +79,9 @@ usage:
   the same with the structured chain of thought (output name main_hint_kgorder_top30_cot):
     python scripts/llm_rank.py --method main --split val --limit 1000 --hint --order kg --shortlist 30 --cot \
         --base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct
+  the KG match method, best candidates first, at most 3 changes to the KG's own top 10 (match_kgorder_top30_anchor):
+    python scripts/llm_rank.py --method match --split val --limit 1000 --order kg --anchor \
+        --base-url http://localhost:8000/v1 --model meta-llama/Llama-3.1-8B-Instruct
   B3 needs the wiki first (see b3_build_wiki.py), then add --wiki-tag <tag> (default: derived from --model).
   an OpenAI reasoning model without thinking (key in OPENAI_API_KEY; output name
   main_hint_kgorder_top30_cot_gpt-6-luna_effort-none):
@@ -94,8 +110,10 @@ from famlib import extract_json  # noqa: E402
 from llm_client import ChatClient, LLMError  # noqa: E402
 
 PROMPT_VERSION = "rank-v1"
-METHODS = ("b1", "b2", "b3", "attrs", "main")
+METHODS = ("b1", "b2", "b3", "attrs", "main", "match")
 K = 10
+MATCH_SHORTLIST, MATCH_MAX = 30, 40         # --method match: default --shortlist; kg_match.py writes evidence for the top 40
+MATCH_SWAPS = 3                             # --anchor: how many of C001-C010 the LLM may replace
 LLAMA = "meta-llama/Llama-3.1-8B-Instruct"  # the project's LLM: its output names carry no model tag
 
 SYSTEM = ("You are a music recommendation assistant. You help a listener discover artists they have never "
@@ -112,7 +130,19 @@ INFO_NOTE = {
              "A path starts at the candidate and ends at an artist this listener plays (not always one of the "
              "top artists listed above), for example "
              "\"A --[has member]--> B --[member of]--> C\" means A has member B, and B is a member of C."),
+    "match": " They were picked from a longer list because a music knowledge graph says they fit this listener.",
 }
+MATCH_FACTS_NOTE = (" Under a name you may see:\n"
+                    "- facts: type, place, birth or formation year and genres. (xN) means N times as common among this "
+                    "listener's artists as among little-known artists in general: the higher, the better it fits, and "
+                    "below 1 means less common than usual.\n"
+                    "- links: how the candidate is connected to artists this listener plays; [n] = played n times in 2024. "
+                    "\"has member X (member of Y [12])\" means that X is a member of the candidate and also of Y, which "
+                    "the listener plays.\n"
+                    "- around it: genres and place of the artists connected to it or on its labels, not of the candidate "
+                    "itself.\n")
+MATCH_ORDER_NOTE = (" They are listed from the best fit to the weakest. \"match\" is the estimated chance that this "
+                    "listener starts playing the candidate.")
 
 HINT = (" How to use the paths: listeners usually start playing artists that are connected to artists they already "
         "play, so a candidate with a path is much more likely to be a good pick than a candidate without one. Paths "
@@ -181,6 +211,16 @@ Rules:
 Reply with JSON only, in this format:
 {{"evidence": [{{"id": "...", "best": "...", "to": "..."}}, ...], "ranking": [{{"id": "C001", "reason": "..."}}, ...]}}"""
 
+# --method match: the same message, but reasons may only use what is printed (the reasons of the earlier runs often named
+# links that do not exist), and with --anchor the LLM starts from the KG's own top 10
+USER_TEMPLATE_MATCH = USER_TEMPLATE.replace(
+    "- Base your reasons on the information in this message and on what you reliably know. Do not invent facts.",
+    "- A reason may use only what is printed under that candidate and in the listener's profile above. Never mention a link "
+    "to an artist that is not printed under that candidate.")
+ANCHOR = ("The list is already sorted by fit, and C001-C010 are the best starting point. Start from them in this order. "
+          f"Change it only where the printed facts clearly speak for it: you may replace at most {MATCH_SWAPS} of these 10 with "
+          "candidates from further down, and you may move candidates up or down.\n")
+
 
 # ---------------------------------------------------------------- prompt building
 def cid(i):
@@ -227,16 +267,27 @@ def candidate_line(method, i, artist, attrs, paths, wiki, wiki_words):
             for t in paths[:3]:
                 tag, text = t if isinstance(t, tuple) else (None, t)  # (tag, text) only with --path-strength
                 line += (f"\n      path ({tag}): " if tag else "\n      path: ") + text
+    elif method == "match":
+        line += "".join(paths)  # written by match_lines
     return line
 
 
-def build_prompt(method, q, liked, attrs, paths, wiki, wiki_words, extra_note="", cot=False):
+def match_lines(m, chance, facts):
+    """--method match: what follows a candidate's name. m = its record from kg_match.py"""
+    out = [f" | match {100 * m['p']:.0f}%" if m["p"] >= 0.1 else f" | match {100 * m['p']:.1f}%"] if chance else []
+    if facts:
+        out += [f"\n  {label}: {m[col]}" for label, col in (("facts", "own"), ("links", "links"), ("around it", "around"))
+                if m[col]]
+    return out
+
+
+def build_prompt(method, q, liked, attrs, paths, wiki, wiki_words, extra_note="", cot=False, taste="", template=None):
     liked_lines = [f"- {(attrs.get(a, {}).get('name') or '(name unknown)')} [{p}]" for a, p in liked] \
         or ["- (no artist with 5 or more plays in 2024)"]
     cands = [candidate_line(method, i, c, attrs, paths.get((q["qid"], c), []), wiki, wiki_words)
              for i, c in enumerate(q["candidates"])]
-    template = USER_TEMPLATE_COT if cot else USER_TEMPLATE
-    user = template.format(liked="\n".join(liked_lines), n=len(q["candidates"]), note=INFO_NOTE[method] + extra_note,
+    template = template or (USER_TEMPLATE_COT if cot else USER_TEMPLATE)
+    user = template.format(liked="\n".join(liked_lines) + taste, n=len(q["candidates"]), note=INFO_NOTE[method] + extra_note,
                            candidates="\n".join(cands), k=K)
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
 
@@ -311,6 +362,13 @@ def parse_evidence(text):
     return ev[:100] if isinstance(ev, list) else None
 
 
+def hold_to_anchor(picks, reasons):
+    """--anchor: keep only the LLM's first MATCH_SWAPS picks from below C010 (fill then puts C001-C010 back)"""
+    new = [k for k in picks if k >= K][MATCH_SWAPS:]
+    kept = [(k, why) for k, why in zip(picks, reasons) if k not in new]
+    return [k for k, _ in kept], [why for _, why in kept]
+
+
 def fill(picks, reasons, n):
     picks, reasons = list(picks), list(reasons)
     for i in range(n):
@@ -367,9 +425,14 @@ def main():
     ap.add_argument("--allow-missing-wiki", action="store_true")
     ap.add_argument("--hint", action="store_true", help="main only: add advice on how to use the paths")
     ap.add_argument("--order", default="shuffled", choices=["shuffled", "kg"],
-                    help="main only: 'kg' lists candidates by KG path score, strongest first")
+                    help="main: 'kg' lists candidates by KG path score, strongest first; match: by kg_match.py's score")
     ap.add_argument("--shortlist", type=int, default=None, metavar="N",
-                    help="main only: show only KG-only's top N candidates (e.g. 30) instead of all 100")
+                    help="main: show only KG-only's top N candidates (e.g. 30) instead of all 100; match: kg_match.py's "
+                         f"top N (default {MATCH_SHORTLIST}, at most {MATCH_MAX})")
+    ap.add_argument("--anchor", action="store_true",
+                    help=f"match with --order kg: the LLM starts from C001-C010 and may replace at most {MATCH_SWAPS} of them")
+    ap.add_argument("--no-facts", action="store_true",
+                    help="match only (ablation): the same candidates and order, names only")
     ap.add_argument("--cot", action="store_true",
                     help="main only: structured chain of thought (list the evidence of every candidate with a path, "
                          "then rank)")
@@ -386,16 +449,28 @@ def main():
     if not args.dry_run and not (args.base_url and args.model):
         ap.error("--base-url and --model are required unless --dry-run")
 
-    if (args.hint or args.order != "shuffled" or args.shortlist is not None or args.cot or args.path_strength) \
-            and args.method != "main":
-        ap.error("--hint, --order kg, --shortlist, --cot and --path-strength only apply to --method main")
+    if (args.hint or args.cot or args.path_strength) and args.method != "main":
+        ap.error("--hint, --cot and --path-strength only apply to --method main")
+    if (args.order != "shuffled" or args.shortlist is not None) and args.method not in ("main", "match"):
+        ap.error("--order kg and --shortlist only apply to --method main and match")
+    if (args.anchor or args.no_facts) and args.method != "match":
+        ap.error("--anchor and --no-facts only apply to --method match")
+    if args.anchor and args.order != "kg":
+        ap.error("--anchor needs --order kg (C001-C010 must be the best candidates)")
+    if args.method == "match":
+        args.shortlist = MATCH_SHORTLIST if args.shortlist is None else args.shortlist
+        if args.shortlist > MATCH_MAX:
+            ap.error(f"--shortlist can be at most {MATCH_MAX} with --method match")
+        if not os.path.exists(rd.match_path(args.root, args.split)):
+            ap.error(f"run python scripts/kg_match.py --split {args.split} first")
     if args.shortlist is not None and args.shortlist < K:
         ap.error(f"--shortlist must be at least {K}")
     if args.max_tokens is None:
         args.max_tokens = 2000 if args.cot else 700
     default_name = (args.method + ("_hint" if args.hint else "") + ("_kgorder" if args.order == "kg" else "")
                     + ("_strength" if args.path_strength else "")
-                    + (f"_top{args.shortlist}" if args.shortlist else "") + ("_cot" if args.cot else ""))
+                    + (f"_top{args.shortlist}" if args.shortlist else "") + ("_cot" if args.cot else "")
+                    + ("_anchor" if args.anchor else "") + ("_nofacts" if args.no_facts else ""))
     if args.model and args.model != LLAMA:  # e.g. main_hint_kgorder_gpt-4.1-mini-2025-04-14
         default_name += "_" + re.sub(r"[^A-Za-z0-9._-]+", "_", args.model.split("/")[-1])
     if args.reasoning_effort:  # e.g. main_hint_kgorder_top30_cot_gpt-6-luna_effort-none
@@ -403,8 +478,12 @@ def main():
     R, name = args.root, args.name or default_name
     t_start = time.time()
     qs = rd.select_questions(rd.load_questions(R, args.split), args.limit)
+    match, taste = {}, {}
+    if args.method == "match":
+        match, taste = rd.load_match(R, args.split, [q["qid"] for q in qs])
     if args.shortlist:  # exactly kg_only_rank.py's top N: path score, ties broken by md5(candidate || qid)
-        ps = rd.load_path_scores(R, args.split, [q["qid"] for q in qs], args.path_suffix)
+        ps = ({k: 1 / m["rank"] for k, m in match.items()} if args.method == "match" else  # or kg_match.py's top N
+              rd.load_path_scores(R, args.split, [q["qid"] for q in qs], args.path_suffix))
 
         def shortlist(q):
             top = sorted(q["candidates"], key=lambda c: (-ps.get((q["qid"], c), 0.0),
@@ -420,6 +499,14 @@ def main():
               for q in qs]
     extra_note = ((STRENGTH_NOTE if args.path_strength else "") + (HINT if args.hint else "")
                   + (ORDER_NOTE if args.order == "kg" else ""))
+    template = None
+    if args.method == "match":
+        facts = not args.no_facts
+        extra_note = (MATCH_ORDER_NOTE if args.order == "kg" else "") + (MATCH_FACTS_NOTE.rstrip("\n") if facts else "")
+        template = USER_TEMPLATE_MATCH if facts else USER_TEMPLATE
+        template = template.replace("Rules:", ANCHOR + "Rules:") if args.anchor else template
+        taste = {k: "\n\nWhat stands out in everything this listener played in 2024 (share of the listening; xN = N times "
+                    "as common as among little-known artists in general):\n" + t for k, t in taste.items() if facts and t}
     liked = rd.load_liked(R, [q["user_id"] for q in qs])
     need = {c for q in qs for c in q["candidates"]} | {a for v in liked.values() for a, _ in v}
     attrs = rd.load_attrs(R, need)
@@ -429,6 +516,9 @@ def main():
                  rd.load_path_details(R, args.split, [q["qid"] for q in qs], args.path_suffix).items()}
     elif args.method == "main":
         paths = rd.load_paths(R, args.split, [q["qid"] for q in qs], args.path_suffix)
+    elif args.method == "match":
+        paths = {(q["qid"], c): match_lines(match[q["qid"], c], args.order == "kg", not args.no_facts)
+                 for q in qs for c in q["candidates"]}
     wiki, wiki_tag = {}, None
     if args.method == "b3":
         wiki_tag = args.wiki_tag or (re.sub(r"[^A-Za-z0-9._-]+", "_", args.model) if args.model else None)
@@ -443,7 +533,8 @@ def main():
                      "(or pass --allow-missing-wiki)")
 
     prompts = {q["qid"]: build_prompt(args.method, q, liked.get(q["user_id"], []), attrs, paths, wiki, args.wiki_words,
-                                      extra_note, cot=args.cot) for q in qs}
+                                      extra_note, cot=args.cot, taste=taste.get(q["qid"], ""), template=template)
+               for q in qs}
     shas = {qid: prompt_sha(m) for qid, m in prompts.items()}
     approx = [rd.approx_tokens(m[0]["content"] + m[1]["content"]) for m in prompts.values()]
     print(f"{name} | {args.split} | {len(qs)} questions | approx. prompt tokens {stats(approx)}", flush=True)
@@ -539,15 +630,17 @@ def main():
 
     # predictions (only questions with a successful answer for the current prompt)
     pred_path = f"{R}/outputs/predictions/{name}_{args.split}.jsonl"
-    n_pred, n_filled_q, n_filled_slots = 0, 0, 0
+    n_pred, n_filled_q, n_filled_slots, n_held = 0, 0, 0, 0
     with open(pred_path, "w", encoding="utf-8") as f:
         for q in qs:
             r = done.get(q["qid"])
             if r is None:
                 continue
-            picks, reasons = fill(r["picks"], r["reasons"], len(q["candidates"]))
-            n_filled_slots += K - r["n_valid"]
-            n_filled_q += r["n_valid"] < K
+            picks, reasons = hold_to_anchor(r["picks"], r["reasons"]) if args.anchor else (r["picks"], r["reasons"])
+            n_held += len(picks) < r["n_valid"]
+            n_filled_slots += K - len(picks)
+            n_filled_q += len(picks) < K
+            picks, reasons = fill(picks, reasons, len(q["candidates"]))
             f.write(json.dumps({"qid": q["qid"], "ranking": [q["candidates"][i] for i in picks],
                                 "reasons": reasons}, ensure_ascii=False) + "\n")
             n_pred += 1
@@ -569,10 +662,12 @@ def main():
         "cut_off_by_max_tokens": sum(r.get("finish_reason") == "length" for r in recs),
         "cot_evidence_unreadable": sum(r.get("evidence") is None for r in recs) if args.cot else None,
         "questions_with_filled_slots": n_filled_q, "filled_slots": n_filled_slots,
+        "questions_over_the_swap_limit": n_held if args.anchor else None,
         "settings": {"path_suffix": args.path_suffix, "wiki_tag": wiki_tag, "wiki_words": args.wiki_words,
                      "hint": args.hint, "order": args.order, "shortlist": args.shortlist, "cot": args.cot,
                      "max_tokens": args.max_tokens, "liked_top_k": rd.LIKED_TOP_K,
-                     "reasoning_effort": args.reasoning_effort, "path_strength": args.path_strength},
+                     "reasoning_effort": args.reasoning_effort, "path_strength": args.path_strength,
+                     "anchor": args.anchor, "facts": args.method == "match" and not args.no_facts},
         "wall_time_min_this_run": round((time.time() - t_start) / 60, 1),
         "server_refused": sorted(set(client.dropped) | {p for r in recs for p in r.get("server_refused") or []}),
     }
