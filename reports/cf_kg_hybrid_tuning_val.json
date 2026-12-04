@@ -1,0 +1,353 @@
+{
+ "choose_on": "validation questions outside the first 1,000 (2743)",
+ "check_on": "first 1,000 validation questions (1000)",
+ "chosen": {
+  "fusion": {
+   "lam": 0.02
+  },
+  "rrf": {
+   "w": 0.1,
+   "k": 10
+  },
+  "slots": {
+   "slots": 0
+  },
+  "logistic": {
+   "features": [
+    "cf / max cf in question",
+    "ln(1 + cf)",
+    "shown paths: 1 step: band membership",
+    "shown paths: 1 step: co-credit or collaboration",
+    "shown paths: 1 step: family or partner (too rare to measure)",
+    "shown paths: 2 steps: both band memberships",
+    "shown paths: 2 steps: both co-credits",
+    "shown paths: 2 steps: other links through an artist",
+    "shown paths: label: released on the same label",
+    "shown paths: label: contract or ownership (signed by, founded, ...)",
+    "kg score (sum of shown paths)",
+    "best path score",
+    "ln(1 + all paths found)",
+    "has a path"
+   ],
+   "coef": [
+    5.785371192334017,
+    1.1442718566031076,
+    0.10333555334329174,
+    -0.22764632842898957,
+    -0.49266884897619895,
+    0.476313638704985,
+    -0.08760283332886148,
+    -0.034930769852959946,
+    -0.1568789918871222,
+    0.13368373553703553,
+    -0.00197172835800354,
+    0.1428380591062457,
+    0.07888767120635176,
+    0.20522554113713495
+   ],
+   "intercept": -7.3103911615754305,
+   "C": 1.0,
+   "converged": true
+  }
+ },
+ "results": [
+  {
+   "method": "b4",
+   "label": "B4 alone",
+   "other_2743": {
+    "HR@10": 0.7142,
+    "NDCG@10": 0.4791
+   },
+   "first_1000": {
+    "HR@10": 0.721,
+    "NDCG@10": 0.4816
+   }
+  },
+  {
+   "method": "kg_only",
+   "label": "KG-only alone",
+   "other_2743": {
+    "HR@10": 0.3463,
+    "NDCG@10": 0.2171
+   },
+   "first_1000": {
+    "HR@10": 0.345,
+    "NDCG@10": 0.2279,
+    "vs_B4": {
+     "HR@10_diff": -0.376,
+     "HR@10_diff_ci95": [
+      -0.414,
+      -0.339
+     ],
+     "NDCG@10_diff": -0.2537,
+     "NDCG@10_diff_ci95": [
+      -0.2819,
+      -0.2257
+     ]
+    }
+   }
+  },
+  {
+   "method": "fusion",
+   "label": "fusion (lam=0.02)",
+   "other_2743": {
+    "HR@10": 0.7156,
+    "NDCG@10": 0.4802
+   },
+   "first_1000": {
+    "HR@10": 0.724,
+    "NDCG@10": 0.4823,
+    "vs_B4": {
+     "HR@10_diff": 0.003,
+     "HR@10_diff_ci95": [
+      -0.003,
+      0.01
+     ],
+     "NDCG@10_diff": 0.0008,
+     "NDCG@10_diff_ci95": [
+      -0.0027,
+      0.0041
+     ]
+    }
+   }
+  },
+  {
+   "method": "rrf",
+   "label": "rrf (w=0.1, k=10)",
+   "other_2743": {
+    "HR@10": 0.716,
+    "NDCG@10": 0.4802
+   },
+   "first_1000": {
+    "HR@10": 0.719,
+    "NDCG@10": 0.4827,
+    "vs_B4": {
+     "HR@10_diff": -0.002,
+     "HR@10_diff_ci95": [
+      -0.009,
+      0.006
+     ],
+     "NDCG@10_diff": 0.0011,
+     "NDCG@10_diff_ci95": [
+      -0.0025,
+      0.0049
+     ]
+    }
+   }
+  },
+  {
+   "method": "slots",
+   "label": "slots (KG slots=0)",
+   "other_2743": {
+    "HR@10": 0.7142,
+    "NDCG@10": 0.4791
+   },
+   "first_1000": {
+    "HR@10": 0.721,
+    "NDCG@10": 0.4816,
+    "vs_B4": {
+     "HR@10_diff": 0.0,
+     "HR@10_diff_ci95": [
+      0.0,
+      0.0
+     ],
+     "NDCG@10_diff": 0.0,
+     "NDCG@10_diff_ci95": [
+      0.0,
+      0.0
+     ]
+    }
+   }
+  },
+  {
+   "method": "logistic",
+   "label": "logistic regression",
+   "other_2743": {
+    "HR@10": 0.7153,
+    "NDCG@10": 0.4822
+   },
+   "first_1000": {
+    "HR@10": 0.723,
+    "NDCG@10": 0.485,
+    "vs_B4": {
+     "HR@10_diff": 0.002,
+     "HR@10_diff_ci95": [
+      -0.008,
+      0.013
+     ],
+     "NDCG@10_diff": 0.0034,
+     "NDCG@10_diff_ci95": [
+      -0.0033,
+      0.0103
+     ]
+    }
+   }
+  }
+ ],
+ "slices_first_1000": [
+  {
+   "answer_listeners": "3-5",
+   "questions": 223,
+   "b4": 0.722,
+   "kg_only": 0.3363,
+   "fusion": 0.7265,
+   "rrf": 0.722,
+   "slots": 0.722,
+   "logistic": 0.7175
+  },
+  {
+   "answer_listeners": "6-9",
+   "questions": 251,
+   "b4": 0.749,
+   "kg_only": 0.3904,
+   "fusion": 0.757,
+   "rrf": 0.749,
+   "slots": 0.749,
+   "logistic": 0.761
+  },
+  {
+   "answer_listeners": "10-14",
+   "questions": 217,
+   "b4": 0.7327,
+   "kg_only": 0.318,
+   "fusion": 0.7281,
+   "rrf": 0.7281,
+   "slots": 0.7327,
+   "logistic": 0.7373
+  },
+  {
+   "answer_listeners": "15-22",
+   "questions": 309,
+   "b4": 0.6893,
+   "kg_only": 0.3333,
+   "fusion": 0.6926,
+   "rrf": 0.6861,
+   "slots": 0.6893,
+   "logistic": 0.6861
+  }
+ ],
+ "explanation_coverage": {
+  "first_1000": {
+   "B4_top10_with_a_path": 0.3656,
+   "B4_hits_whose_answer_has_a_path": 0.5076,
+   "B4_hits": 721,
+   "questions": 1000
+  },
+  "all_val": {
+   "B4_top10_with_a_path": 0.3681,
+   "B4_hits_whose_answer_has_a_path": 0.503,
+   "B4_hits": 2680,
+   "questions": 3743
+  }
+ },
+ "grid": [
+  {
+   "method": "fusion",
+   "lam": 0,
+   "HR@10": 0.7142,
+   "NDCG@10": 0.4791
+  },
+  {
+   "method": "fusion",
+   "lam": 0.02,
+   "HR@10": 0.7156,
+   "NDCG@10": 0.4802
+  },
+  {
+   "method": "fusion",
+   "lam": 0.05,
+   "HR@10": 0.7135,
+   "NDCG@10": 0.481
+  },
+  {
+   "method": "fusion",
+   "lam": 0.1,
+   "HR@10": 0.712,
+   "NDCG@10": 0.4795
+  },
+  {
+   "method": "fusion",
+   "lam": 0.2,
+   "HR@10": 0.6989,
+   "NDCG@10": 0.4695
+  },
+  {
+   "method": "fusion",
+   "lam": 0.3,
+   "HR@10": 0.6919,
+   "NDCG@10": 0.4585
+  },
+  {
+   "method": "fusion",
+   "lam": 0.5,
+   "HR@10": 0.6668,
+   "NDCG@10": 0.4275
+  },
+  {
+   "method": "fusion",
+   "lam": 1.0,
+   "HR@10": 0.6026,
+   "NDCG@10": 0.3787
+  },
+  {
+   "method": "rrf",
+   "w": 0,
+   "HR@10": 0.7142,
+   "NDCG@10": 0.4791
+  },
+  {
+   "method": "rrf",
+   "w": 0.1,
+   "HR@10": 0.716,
+   "NDCG@10": 0.4802
+  },
+  {
+   "method": "rrf",
+   "w": 0.2,
+   "HR@10": 0.712,
+   "NDCG@10": 0.4755
+  },
+  {
+   "method": "rrf",
+   "w": 0.3,
+   "HR@10": 0.7135,
+   "NDCG@10": 0.4701
+  },
+  {
+   "method": "rrf",
+   "w": 0.5,
+   "HR@10": 0.7029,
+   "NDCG@10": 0.4518
+  },
+  {
+   "method": "rrf",
+   "w": 1.0,
+   "HR@10": 0.6515,
+   "NDCG@10": 0.392
+  },
+  {
+   "method": "slots",
+   "slots": 0,
+   "HR@10": 0.7142,
+   "NDCG@10": 0.4791
+  },
+  {
+   "method": "slots",
+   "slots": 1,
+   "HR@10": 0.7094,
+   "NDCG@10": 0.4777
+  },
+  {
+   "method": "slots",
+   "slots": 2,
+   "HR@10": 0.7007,
+   "NDCG@10": 0.4752
+  },
+  {
+   "method": "slots",
+   "slots": 3,
+   "HR@10": 0.6825,
+   "NDCG@10": 0.4695
+  }
+ ]
+}
