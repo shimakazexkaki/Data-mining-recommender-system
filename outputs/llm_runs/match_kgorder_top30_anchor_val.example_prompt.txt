@@ -25,99 +25,100 @@ These are the artists this listener played most in 2024 (number of plays in brac
 - Death [340]
 
 What stands out in everything this listener played in 2024 (share of the listening; xN = N times as common as among little-known artists in general):
-- genres: grindcore 22% (x39), death metal 26% (x9), hardcore techno 12% (x72), technical death metal 13% (x33), grime 9% (x52), gabber 7% (x64), metal 16% (x5), deathgrind 7% (x40)
-- places: Netherlands 25% (x14), United Kingdom 23% (x3), New Jersey 2% (x20), Poland 4% (x4)
+- genres: grindcore 22% (x27), death metal 26% (x8), technical death metal 13% (x20), hardcore techno 12% (x28), grime 9% (x21), metal 16% (x5), gabber 7% (x19), deathgrind 7% (x16)
+- places: Netherlands 25% (x13), United Kingdom 23% (x3), New Jersey 2% (x9), Poland 4% (x3)
 - decades: formed 1980s 18% (x3), formed 1990s 23% (x2)
 
 Below are 30 candidate artists. The listener has never listened to any of them. They were picked from a longer list because a music knowledge graph says they fit this listener. They are listed from the best fit to the weakest. "match" is the estimated chance that this listener starts playing the candidate. Under a name you may see:
 - facts: type, place, birth or formation year and genres. (xN) means N times as common among this listener's artists as among little-known artists in general: the higher, the better it fits, and below 1 means less common than usual.
 - links: how the candidate is connected to artists this listener plays; [n] = played n times in 2024. "has member X (member of Y [12])" means that X is a member of the candidate and also of Y, which the listener plays.
 - around it: genres and place of the artists connected to it or on its labels, not of the candidate itself.
-C001 | Crypsis | match 64%
-  facts: person, Zielona Góra (x0) | genres: hardstyle (x18)
+C001 | Crypsis | match 54%
+  facts: person, Zielona Góra (x1.0) | genres: hardstyle (x9)
   links: member of Minus Militia [8]; co-credited with Radical Redemption [2]; on label "Minus Is More" (11 artists) with Minus Militia [8], Radical Redemption [2] and 1 more
-  around it: hardstyle (x18), hardcore techno (x72), electronic (x2), Netherlands (x14)
-C002 | Studio Pressure | match 3.2%
-  facts: person, United Kingdom (x3), born 1972 | genres: jungle (x4)
-  around it: jungle (x4), grime (x52), uk garage (x34), United Kingdom (x3)
-C003 | Richie Hawtin | match 2.3%
-  facts: person, Canada (x2), born 1970 | genres: electronic (x2), minimal techno (x0), techno (x4)
+  around it: hardstyle (x9), hardcore techno (x28), electronic (x2), Netherlands (x13)
+C002 | Richie Hawtin | match 4.5%
+  facts: person, Canada (x2), born 1970 | genres: electronic (x2), minimal techno (x0.5), techno (x3)
   links: member of Final Exposure (has member Joey Beltram [151]); on label "Moonshine Music" (71 artists) with Omar Santana [23], Joey Beltram [151]; on label "DJ Magazine" (62 artists) with Benga [373]
-  around it: techno (x4), acid techno (x10), electronic (x2), United Kingdom (x3)
-C004 | Leon Bolier | match 1.6%
-  facts: person, Netherlands (x14), born 1980 | genres: trance (x2)
+  around it: techno (x3), electronic (x2), acid techno (x4), United Kingdom (x3)
+C003 | Leon Bolier | match 4.3%
+  facts: person, Netherlands (x13), born 1980 | genres: trance (x1.4)
   links: co-credited with W&W (co-credited with Headhunterz [2])
-  around it: happy hardcore (x24), electronic (x2), trance (x2), Netherlands (x14)
-C005 | Illum Sphere | match 1.4%
-  facts: person, United Kingdom (x3) | genres: outsider house (x0), post-dubstep (x2), techno (x4)
+  around it: electronic (x2), happy hardcore (x7), Netherlands (x13)
+C004 | Studio Pressure | match 3.1%
+  facts: person, United Kingdom (x3), born 1972 | genres: jungle (x3)
+  around it: jungle (x3), grime (x21), uk garage (x15), United Kingdom (x3)
+C005 | Illum Sphere | match 2.2%
+  facts: person, United Kingdom (x3) | genres: outsider house (x0.9), post-dubstep (x1.1), techno (x3)
   links: on label "Tectonic" (51 artists) with Benga [373], Skream [39] and 1 more; on label "Beat Records" (220 artists) with LFO [66], Amon Tobin [136] and 9 more
-  around it: grime (x52), electronic (x2), dubstep (x10), United Kingdom (x3)
-C006 | Uruk‐Hai | match 1.2%
-  facts: person, Austria (x0), born 1999
+  around it: grime (x21), electronic (x2), dubstep (x7), United Kingdom (x3)
+C006 | Uruk‐Hai | match 1.7%
+  facts: person, Austria (x0.3), born 1999
   links: on label "Vibrio Cholerae Records" (3 artists) with Agathocles [11]
-  around it: black metal (x3), dark ambient (x6), death metal (x9), Poland (x4)
-C007 | Jamezy | match 1.2%
+  around it: black metal (x3), dark ambient (x4), death metal (x8), Poland (x3)
+C007 | Mascarpone | match 1.3%
+  facts: person, Montpellier (x0.9) | genres: techno (x3)
+  around it: techno (x3), United Kingdom (x3)
+C008 | Jamezy | match 1.1%
   facts: person, United Kingdom (x3)
   links: co-credited with DRS (co-credited with DJ Zinc [6])
-  around it: jungle (x4), United Kingdom (x3)
-C008 | JSPHYNX | match 1.1%
-  facts: person, London (x2)
-  around it: nu jazz (x4), United Kingdom (x3)
-C009 | Mascarpone | match 0.8%
-  facts: person, Montpellier (x0) | genres: techno (x4)
-  around it: techno (x4), United Kingdom (x3)
-C010 | Bucky | match 0.8%
-  facts: person, London (x2)
-  around it: New Orleans (x0)
-C011 | Matty Wood$ | match 0.8%
-  facts: person
-C012 | Igulfrid | match 0.8%
-  facts: person
-C013 | IISO | match 0.8%
-C014 | Sturmmann | match 0.8%
-C015 | Clariloops | match 0.8%
-C016 | Black Casino and the Ghost | match 0.8%
-C017 | Milkwish | match 0.8%
-  facts: person, Poland (x4) | genres: afro house (x0), dance (x0.7), deep house (x0.1), edm (x1.0), house (x0.9)
-  links: co-credited with Tom Novy (co-credited with Roll Deep [95]); on label "Kontor Records" (410 artists) with DJ Paul Elstak [8]
-  around it: electronic (x2), progressive house (x2), techno (x4), United Kingdom (x3)
-C018 | Gustavo Coutinho | match 0.7%
-  facts: person, Brazil (x0.2)
-C019 | ixaras | match 0.7%
-  facts: person, Brisbane (x0)
-C020 | Hundaes | match 0.7%
-  facts: New Zealand (x0)
-C021 | Slackjaw | match 0.7%
-  facts: group, United States (x0.8), formed 2018
-C022 | All Pigs Must Die | match 0.7%
-  facts: group, United States (x0.8), formed 2010 | genres: hardcore punk (x2), crust punk (x8), metalcore (x3)
+  around it: jungle (x3), United Kingdom (x3)
+C009 | Sjellos | match 1.0%
+  facts: person, Germany (x0.7) | genres: dark ambient (x4)
+  around it: dark ambient (x4), industrial (x3), experimental (x2), New Jersey (x9)
+C010 | Paul SG | match 0.8%
+  facts: person, Austria (x0.3) | genres: drum and bass (x1.4)
+  links: co-credited with DJ Marky (co-credited with DJ Zinc [6])
+  around it: jungle (x3), dubstep (x7), electronic (x2), United Kingdom (x3)
+C011 | All Pigs Must Die | match 0.8%
+  facts: group, United States (x0.8), formed 2010 | genres: hardcore punk (x1.5), crust punk (x4), metalcore (x3)
   links: on label "Southern Lord" (144 artists) with Iskra [7], Nails [670] and 1 more
-  around it: metal (x5), crust punk (x8), black metal (x3), United Kingdom (x3)
+  around it: metal (x5), death metal (x8), black metal (x3), United Kingdom (x3)
+C012 | Bucky | match 0.8%
+  facts: person, London (x2)
+  around it: New Orleans (x0.8)
+C013 | Matty Wood$ | match 0.8%
+  facts: person
+C014 | Igulfrid | match 0.8%
+  facts: person
+C015 | IISO | match 0.8%
+C016 | Sturmmann | match 0.8%
+C017 | Clariloops | match 0.8%
+C018 | Black Casino and the Ghost | match 0.8%
+C019 | ixaras | match 0.7%
+  facts: person, Brisbane (x0.6)
+C020 | Milkwish | match 0.7%
+  facts: person, Poland (x3) | genres: afro house (x0.6), dance (x0.8), deep house (x0.4), edm (x1.0), house (x0.9)
+  links: co-credited with Tom Novy (co-credited with Roll Deep [95]); on label "Kontor Records" (410 artists) with DJ Paul Elstak [8]
+  around it: electronic (x2), techno (x3), progressive house (x2), United Kingdom (x3)
+C021 | Hundaes | match 0.7%
+  facts: New Zealand (x0.3)
+C022 | Gustavo Coutinho | match 0.7%
+  facts: person, Brazil (x0.3)
 C023 | Magnus Deus | match 0.7%
   facts: formed 2017
-C024 | Sjellos | match 0.6%
-  facts: person, Germany (x0.7) | genres: dark ambient (x6)
-  around it: dark ambient (x6), industrial (x4), experimental (x3), New Jersey (x20)
-C025 | Sølv | match 0.6%
-  facts: person, United Kingdom (x3) | genres: alternative pop (x0.2), alternative r&b (x0), electronic (x2), pop (x0)
-  links: co-credited with Chester Watson (co-credited with Danny Brown [3])
-  around it: grime (x52), electronic (x2), United Kingdom (x3)
-C026 | Steph Strings | match 0.4%
+C024 | Slackjaw | match 0.7%
+  facts: group, United States (x0.8), formed 2018
+C025 | For Giants | match 0.7%
+  facts: group, United States (x0.8) | genres: djent (x8), instrumental (x0.2), instrumental rock (x0.6), progressive metal (x4)
+  around it: Louisville (x0.8)
+C026 | DJ Scot Project | match 0.6%
+  facts: person, Germany (x0.7) | genres: electronic (x2), hard trance (x0.8)
+  links: co-credited with Derb (co-credited with DJ Isaac [7]); on label "Central Station" (186 artists) with Critical Mass [13], Scott Brown [1] and 2 more; on label "Blow Up" (69 artists) with The Prodigy [2]
+  around it: techno (x3), electronic (x2), Netherlands (x13)
+C027 | Steph Strings | match 0.6%
   facts: person
-  around it: Merimbula (x0)
-C027 | HYPERTECHNO | match 0.4%
-  facts: other
-C028 | Hook n Sling | match 0.4%
-  facts: person, Australia (x1.1) | genres: house (x0.9)
-  links: co-credited with Nico & Vinz (co-credited with Sia [6])
-  around it: electronic (x2), progressive house (x2), Netherlands (x14)
-C029 | For Giants | match 0.4%
-  facts: group, United States (x0.8) | genres: djent (x20), instrumental (x0.2), instrumental rock (x0), progressive metal (x5)
-  around it: Louisville (x0)
-C030 | Paul SG | match 0.4%
-  facts: person, Austria (x0) | genres: drum and bass (x1.5)
-  links: co-credited with DJ Marky (co-credited with DJ Zinc [6])
-  around it: jungle (x4), dubstep (x10), electronic (x2), United Kingdom (x3)
+  around it: Merimbula (x1.0)
+C028 | Judah Earl | match 0.5%
+  facts: person, Kansas City (x0.8)
+  around it: electronic (x2), United States (x0.8)
+C029 | Nachtblut | match 0.5%
+  facts: group, Germany (x0.7), formed 2007 | genres: black metal (x3), melodic black metal (x0.5)
+  links: on label "Mazzar Records" (98 artists) with Aborted [495], Behemoth [623] and 2 more; on label "Soyuz Music" (274 artists) with Behemoth [623], Napalm Death [284] and 4 more
+  around it: metal (x5), industrial rock (x4), industrial metal (x3), Poland (x3)
+C030 | Brimstone | match 0.5%
+  facts: group, formed 2017
+  around it: Ufa (x1.0)
 
 Task: choose the 10 candidates this listener is most likely to start listening to, best first.
 The list is already sorted by fit, and C001-C010 are the best starting point. Start from them in this order. Change it only where the printed facts clearly speak for it: you may replace at most 3 of these 10 with candidates from further down, and you may move candidates up or down.

@@ -14,10 +14,11 @@ more about taste than one everybody plays), rescaled so that each listener keeps
   link_via_artist   both are linked to the same artist; that artist counts 1 / (number of artists linked to it)
   link_via_label    both are on the same record label of 2-500 artists; the label counts 1 / (number of artists on it)
   genre, area, era  how over-represented the candidate's genres, area and decade of birth or formation are among the
-                    listener's artists: log of (share in the listener's weight / share among all cold artists), smoothed
-                    with KAPPA. Three features each: _own uses the candidate's own facts, _nb the facts of the artists
-                    linked to it in the KG, _lab the facts of its label mates (59% of the candidates have no genre of
-                    their own; with _nb and _lab 83% have something to compare)
+                    listener's artists: log of (the listener's weight on the value / the weight expected if the listener
+                    chose among cold artists at random), both + KAPPA, so a value too rare to be expected says nothing
+                    when it is missing. Three features each: _own uses the candidate's own facts, _nb the facts of the
+                    artists linked to it in the KG, _lab the facts of its label mates (59% of the candidates have no
+                    genre of their own; with _nb and _lab 83% have something to compare)
   script (3), type  the same for the script of the name (latin, japanese, hangul, ...) and for person / group
 
 Time filter: the KG always uses the split's own cut, as everywhere else (README section 7): val reads ok_strict_val, test
@@ -59,7 +60,7 @@ OK_COLUMN = {"val": "ok_strict_val", "test": "ok_strict"}
 RELATION_WEIGHT = {"member_of": 1.0, "collaboration": 0.9, "co_credited": 0.8, "other": 0.3}   # as kg04
 NICHE = 0.5                # the exponent of listeners_2024 in the listener's weights
 LABEL_SIZE = (2, 500)      # labels with fewer or more artists (of those played in 2024) are ignored
-KAPPA = 5.0                # smoothing of the listener's shares (in units of listener weight)
+KAPPA = 1.0                # smoothing of the over-representation (in units of listener weight)
 FOLDS = 5
 PROFILE = ["genre", "area", "era", "script"]
 FEATURES = (["link_direct", "link_via_artist", "link_via_label"]
@@ -219,7 +220,7 @@ class Listeners:
             base = (np.asarray(F[kg.cold].sum(axis=0)).ravel() + 1.0) / (known[kg.cold].sum() + 1.0)
             total = (self.weight @ known)[:, None]
             got = (self.weight @ F).toarray()
-            self.log_lift[kind] = np.log((got + KAPPA * base) / (total + KAPPA) / base)
+            self.log_lift[kind] = np.log((got + KAPPA) / (total * base + KAPPA))
             self.share[kind] = got / np.maximum(total, 1e-12)
 
 
