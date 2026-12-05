@@ -246,10 +246,10 @@ python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match   # → 
 
 - `cf_kg_ltr_tune.py` 的輸出：
   - `reports/cf_kg_ltr_tuning_val.md`／`.json`：所有數字和固定的超參數。不加 `--ablation` 會快約 4 分鐘，但實驗 12 第三張表（每組訊號的貢獻）的數字會從 json 裡清掉。
-  - `reports/cf_kg_ltr_<版本>_model.txt`：test 用的最終模型。版本是 `clean_kg_match`、`clean`、`full`。3,743 題裡，2,995 題用來訓練，748 題用來決定樹的數目。
+  - `reports/cf_kg_ltr_<版本>_model.txt`：test 用的最終模型。版本是 `clean_kg_match`、`clean`、`full`、`clean_kg_match_no_undated`。3,743 題裡，2,995 題用來訓練，748 題用來決定樹的數目。
   - `outputs/predictions/cf_kg_ltr_<版本>_cv_val.jsonl`：交叉驗證的預測，每一題都由沒看過它答案的模型打分。
   - `outputs/predictions/cf_kg_ltr_<版本>_1000_val.jsonl`：只用其餘 2,743 題訓練、評前 1,000 題。
-- `--features clean_kg_match` 是主版本：`clean` 的 33 個特徵，加上 KG match 的 16 個特徵（實驗 13）。`clean` 是 B4 自己的特徵、KG 路徑特徵、三組新的 KG 訊號；`full` 是 clean 再加 2024 熱門度和 genres／地區的重疊。這兩個只當對照。KG match 的特徵用到沒有時間戳記的 genres、地區、年代、類型，`full` 用到 genres 和地區（第 7 節已知問題 5）。
+- `--features clean_kg_match` 是主版本：`clean` 的 33 個特徵，加上 KG match 的 16 個特徵（實驗 13）。`clean` 是 B4 自己的特徵、KG 路徑特徵、三組新的 KG 訊號；`full` 是 clean 再加 2024 熱門度和 genres／地區的重疊。`clean_kg_match_no_undated` 是主版本拿掉 KG match 裡用到 genres、地區、年代、類型的 10 個特徵，剩 39 個。這三個只當對照。KG match 的特徵用到沒有時間戳記的 genres、地區、年代、類型，`full` 用到 genres 和地區（第 7 節已知問題 5）。
 - 模型檔已經 commit，test 直接用它，不需要重新訓練。**跑 test 之前不要重跑 `cf_kg_ltr_tune.py`**，它會覆蓋模型檔。唯一的例外寫在 3.5 節第 4 步。現在的模型檔和數字是 12/05 在 Windows、lightgbm 4.7.0 上跑的（lightgbm 的版本記在 json 的 `settings`）。換平台，同樣的程式和種子也會長出不同的樹。clean 的交叉驗證在 Linux 上是 0.731，在 Windows 上是 0.728（實驗 12）。不小心覆蓋了，用 `git checkout -- "reports/cf_kg_ltr_*" "outputs/predictions/cf_kg_ltr_*"` 還原。
 - `cf_kg_ltr_rank.py` 會比對 `kg_match.py` 算那 16 個特徵的程式和常數，和訓練時是否一樣（json 的 `settings.kg_match_code`）。那幾段程式只要有改，連註解也算，就拒絕執行，因為特徵可能已經變了。訓練時的版本用 `git log -p -- scripts/kg_match.py` 找。
 - `cf_kg_ltr_rank.py --split val` 用的最終模型已經看過全部 validation 的答案，分數沒有意義，只能拿來確認程式能跑。validation 的成績一律看交叉驗證。
@@ -597,7 +597,7 @@ python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match   # → 
 | extra（8 個，只在 `full`） | 2024 年的聽眾數和播放數、他喜歡幾位歌手、genres 和他常聽歌手的重疊（依播放次數加權）、符合的 genres 數、有沒有 genres、同地區的喜歡歌手數、有沒有地區 | 熱門度和 genres。genres、地區沒有時間戳記（已知問題 5），所以不放進 clean |
 | **kg_match（16 個，12/05 加入，只在 `clean_kg_match`）** | KG match（實驗 13）的 16 個特徵：候選和他 2024 年聽過的所有歌手之間的連結（直接相連、連到同一位歌手、在同一個廠牌），以及候選自己、它的 KG 鄰居、它的廠牌夥伴的 genres、地區、年代、名字的文字，還有候選自己的類型（個人或團體），在他聽的歌手裡比隨機挑冷門歌手時常見幾倍（取 log） | 舊的路徑特徵只看每位候選最強的 3 條路徑，五分之四的候選沒有路徑。KG match 拿候選和他聽過的所有歌手比，大多數候選都有東西可以比。genres、地區、年代、類型沒有時間戳記（已知問題 5） |
 
-  `clean` ＝ cf＋kg＋三組新訊號，共 33 個特徵；`full` ＝ clean＋extra，共 41 個；`clean_kg_match` ＝ clean＋kg_match，共 49 個，是 12/05 起的**主版本**（3.5 節第 4 步）。
+  `clean` ＝ cf＋kg＋三組新訊號，共 33 個特徵；`full` ＝ clean＋extra，共 41 個；`clean_kg_match` ＝ clean＋kg_match，共 49 個，是 12/05 起的**主版本**（3.5 節第 4 步）。`clean_kg_match_no_undated` ＝ clean_kg_match 拿掉用到 genres、地區、年代、類型的 10 個特徵（已知問題 5），共 39 個，是 test 的對照。
 
 - **怎麼評**：只用 validation 的答案，test 完全沒有碰。
   1. **5-fold 交叉驗證**，涵蓋全部 3,743 題：題目用固定種子 2026 分成 5 份，每次用 4 份訓練、評剩下那份。所以每一題都由沒看過這題答案的模型打分。
@@ -613,8 +613,9 @@ python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match   # → 
 | clean | 0.728 | 0.491 | +0.012 [0.005, 0.020] | +0.011 [0.006, 0.017] | 131／85 |
 | full | 0.732 | 0.495 | +0.016 [0.008, 0.024] | +0.015 [0.011, 0.021] | 141／81 |
 | **clean_kg_match** | **0.746** | **0.503** | **+0.030** [0.020, 0.039] | **+0.024** [0.017, 0.030] | 244／133 |
+| clean_kg_match_no_undated | 0.735 | 0.497 | +0.019 [0.010, 0.028] | +0.017 [0.011, 0.023] | 182／112 |
 
-- **這些數字是 12/05 在 Windows 上重新訓練的**，三個版本一起訓練。clean 的 33 個特徵，程式從 12/04 起沒有改過，後來只在最後加上 KG match 的欄位。12/04 的程式在 Linux 上，clean 是 0.731；同一份程式在這台 Windows 上是 0.728，12/05 的程式也是 0.728。所以差別來自平台（作業系統和套件），不是程式改了。是哪一步造成的，沒有追到；同一台機器上重跑，結果完全一樣。LightGBM 的結果對很小的擾動也會動。把每個特徵乘上 1 + 10⁻¹³ 等級的亂數，同一個種子的 clean 就在 0.726 到 0.729 之間（程式未放進 repo）。這只說明差別可以有多大，不說明換平台的原因。所以比較版本要看下面換種子的平均。
+- **這些數字是 12/05 在 Windows 上重新訓練的**，四個版本一起訓練。clean 的 33 個特徵，程式從 12/04 起沒有改過，後來只在最後加上 KG match 的欄位。12/04 的程式在 Linux 上，clean 是 0.731；同一份程式在這台 Windows 上是 0.728，12/05 的程式也是 0.728。所以差別來自平台（作業系統和套件），不是程式改了。是哪一步造成的，沒有追到；同一台機器上重跑，結果完全一樣。LightGBM 的結果對很小的擾動也會動。把每個特徵乘上 1 + 10⁻¹³ 等級的亂數，同一個種子的 clean 就在 0.726 到 0.729 之間（程式未放進 repo）。這只說明差別可以有多大，不說明換平台的原因。所以比較版本要看下面換種子的平均。
 
 - **前 1,000 題的檢查**（用其餘 2,743 題訓練）：
 
@@ -624,6 +625,7 @@ python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match   # → 
 | clean | 0.733 | 0.490 | +0.012 [0.001, 0.023] | +0.008 [0.001, 0.016] | 22／10 |
 | full | 0.743 | 0.494 | +0.022 [0.008, 0.037] | +0.013 [0.003, 0.022] | 38／16 |
 | clean_kg_match | 0.755 | 0.499 | +0.034 [0.013, 0.054] | +0.018 [0.005, 0.031] | 71／37 |
+| clean_kg_match_no_undated | 0.748 | 0.499 | +0.027 [0.009, 0.045] | +0.017 [0.006, 0.029] | 54／27 |
 
 - **每組訊號的貢獻**（5-fold 交叉驗證，`--ablation`）：
 
@@ -861,12 +863,13 @@ python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match   # → 
    python scripts/llm_rank.py --method attrs --split val --limit 1000 $B
    ```
 3. **組內確認主方法版本和報告主軸**（3.2 節），看第 1、2 步的成績決定。KG 前 30 名和結構化 CoT 的版本用修正前的路徑試過，都沒有贏過 KG-only（實驗 7）；它們的指令在 2.4 節。
-4. **CF＋KG 排序模型：照下面的決定跑 test 一次**（3.1 實驗 12）。不需要 GPU，三個版本各約 3 分鐘。跑完之後，特徵、模型和參數都不能再改。下面的決定都在跑 test 以前寫好：
+4. **CF＋KG 排序模型：照下面的決定跑 test 一次**（3.1 實驗 12）。不需要 GPU，四個版本各約 3 分鐘。跑完之後，特徵、模型和參數都不能再改。下面的決定都在跑 test 以前寫好：
    - **主版本是 `clean_kg_match`**（12/05 決定加入 KG match 的 16 個特徵）。validation 交叉驗證 HR@10 0.746，比 B4 多 +0.030 [0.020, 0.039]；換 6 種分組方式平均多 +0.029，每次都顯著。
    - **主要指標是 HR@10**，和全專案一樣。NDCG@10 照樣報告。
    - **比較對象**：B4 的 test（HR@10 0.656、NDCG@10 0.418）。
    - **「勝過 B4」的判準**：`eval_subset.py --compare` 的 HR@10 差距，95% 信賴區間整個大於 0。
-   - `clean` 和 `full` 也跑、也報告，只當對照，不拿來換主版本。clean 和主版本的差距，就是 KG match 的特徵在 test 上的效果。
+   - `clean`、`full` 和 `clean_kg_match_no_undated` 也跑、也報告，只當對照，不拿來換主版本。clean 和主版本的差距，就是 KG match 的特徵在 test 上的效果。
+   - `clean_kg_match_no_undated` 完全不用沒有時間戳記的屬性（第 7 節已知問題 5）。用同一個判準看它有沒有勝過 B4，結果寫進報告。它和主版本的差距，就是這些屬性在 test 上加了多少。
    - 不管 test 的結果如何，都照實寫進報告。
    - **`kg_match.py` 和 `data/inputs/` 從現在到報告交出都不要改。** 特徵來自它們（KG、歌手屬性、聽歌紀錄）。改了，這一步的 test 就重現不了。3.4 節的「補 genres 的覆蓋率」和「把地區合併成國家」都會改到它們。
    - 真的要改，只能在這一步的 test 之前。改完先重跑 `python scripts/cf_kg_ltr_tune.py . --ablation`（只用 validation），更新實驗 12 的數字，再跑 test。`cf_kg_ltr_rank.py` 會擋下改過的 `kg_match.py`，擋不到 `data/inputs/` 的改動。
@@ -875,11 +878,13 @@ python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match   # → 
    python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match
    python scripts/cf_kg_ltr_rank.py --split test --features clean
    python scripts/cf_kg_ltr_rank.py --split test --features full
-   for m in cf_kg_ltr_clean_kg_match cf_kg_ltr_clean cf_kg_ltr_full; do
+   python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match_no_undated
+   for m in cf_kg_ltr_clean_kg_match cf_kg_ltr_clean cf_kg_ltr_full cf_kg_ltr_clean_kg_match_no_undated; do
      python scripts/06_evaluate.py . test outputs/predictions/${m}_test.jsonl $m
      python scripts/eval_subset.py . test outputs/predictions/${m}_test.jsonl $m --compare outputs/predictions/b4_test.jsonl
    done
    python scripts/eval_subset.py . test outputs/predictions/cf_kg_ltr_clean_kg_match_test.jsonl cf_kg_ltr_clean_kg_match --compare outputs/predictions/cf_kg_ltr_clean_test.jsonl   # KG match 的特徵加了多少
+   python scripts/eval_subset.py . test outputs/predictions/cf_kg_ltr_clean_kg_match_test.jsonl cf_kg_ltr_clean_kg_match --compare outputs/predictions/cf_kg_ltr_clean_kg_match_no_undated_test.jsonl   # 沒有時間戳記的屬性加了多少
    ```
    - Windows PowerShell 不能用上面的 `for`，把名字分開，各跑一次那兩行。
 5. **跑完整 validation。** 已經跑過的 1,000 題會沿用，每個 LLM 方法約再跑 40–60 分鐘。`match` 的選項用第 3 步決定的版本。
@@ -1095,7 +1100,7 @@ HW3/
 | `b4_tuning_val.md` / `.json` | B4 每組設定在 validation 上的 HR@10、NDCG@10，和選出的設定 | `b4_tune_on_validation` |
 | `cf_kg_hybrid_tuning_val.md` / `.json` | CF＋KG 混合每組設定的分數、選出的設定和邏輯迴歸權重、前 1,000 題上和 B4 的比較、依聽眾數切片、KG 能解釋多少 B4 的推薦 | `cf_kg_hybrid_tune` |
 | `cf_kg_ltr_tuning_val.md` / `.json` | CF＋KG 排序模型：交叉驗證、前 1,000 題檢查、各組訊號的貢獻、最終模型的特徵重要度、固定的超參數 | `cf_kg_ltr_tune` |
-| `cf_kg_ltr_<版本>_model.txt` | 最終模型（LightGBM 的文字格式），版本是 `clean_kg_match`（主版本）、`clean`、`full`。test 用它。2,995 題訓練，748 題決定樹的數目 | `cf_kg_ltr_tune` |
+| `cf_kg_ltr_<版本>_model.txt` | 最終模型（LightGBM 的文字格式），版本是 `clean_kg_match`（主版本）、`clean`、`full`、`clean_kg_match_no_undated`。test 用它。2,995 題訓練，748 題決定樹的數目 | `cf_kg_ltr_tune` |
 | `kg_match_tuning_val.md` / `.json` | KG match：交叉驗證的成績、每一部分的貢獻、對照、樹的數目、估計機率準不準 | `kg_match_tune` |
 | `kg_match_model_fold0.txt`–`fold4.txt`、`kg_match_model_final.txt` | KG match 的模型。validation 用 5 個 fold 模型，test 用 `final` | `kg_match_tune` |
 | `kg07_edge_strength_val.json` | 每種路徑的強度 | `kg07_edge_strength` |
@@ -1143,7 +1148,7 @@ HW3/
 2. **用歌手很多的使用者**：喜歡的歌手很多的人，大部分候選都找得到路徑（例如喜歡 573 位的人，100 位候選中 53 位有路徑），路徑的鑑別力會下降。分析時要依「喜歡的歌手數」切開來看。
 3. **沒有日期的關係**：MusicBrainz 只有約 21% 的歌手關係有開始日期，其餘只能靠「最後修改時間」過濾，要寫進 limitations。
 4. **validation 的 prompt 曾經印出 test 截止日的主要廠牌（12/05 已修正，B3 除外）**：`attrs` 和 `main` 原本在兩個 split 都讀 `top_labels`，也就是 2025-07-01 以前的主要廠牌。validation 上，兩個截止日的主要廠牌不一樣的，答案有 20.5%，錯誤選項 14.7%。現在 `rank_data.load_attrs` 依 split 選欄位，所以 `attrs` 和 `main` 系列的 validation 要重跑。test 的 prompt 沒變。B3 的簡介兩個 split 共用一份，材料裡的主要廠牌和相關歌手還是用 test 的截止日，要寫進 limitations。
-5. **genres、類型、地區、年代沒有時間戳記**：它們來自 2026-11-28 的歌手 JSON dump，無法確認是不是 2025 年以後才補的。檢查過答案「有 genres」的比例只比錯誤選項高 1.06 倍，風險低，但要寫進 limitations。CF＋KG 排序模型的 `clean` 因此不用 genres 和地區。主版本 `clean_kg_match` 透過 KG match 的 10 個特徵用到它們。只不用候選自己的是 0.742；10 個都不用是 0.735，比 B4 多的 0.030 少了約 0.011（實驗 12）。
+5. **genres、類型、地區、年代沒有時間戳記**：它們來自 2026-11-28 的歌手 JSON dump，無法確認是不是 2025 年以後才補的。檢查過答案「有 genres」的比例只比錯誤選項高 1.06 倍，風險低，但要寫進 limitations。CF＋KG 排序模型的 `clean` 因此不用 genres 和地區。主版本 `clean_kg_match` 透過 KG match 的 10 個特徵用到它們。只不用候選自己的是 0.742；10 個都不用是 0.735，比 B4 多的 0.030 少了約 0.011（實驗 12）。這個版本叫 `clean_kg_match_no_undated`，test 時當對照一起跑（3.5 節第 4 步）。
 6. **`artist_attributes.parquet` 的邊數和主要廠牌用 test 的截止日**：`n_artist_edges`、`n_label_edges`、`top_labels` 都是 2025-07-01 截止。validation 的方法直接用，會看到 2025 上半年補進去的邊：兩種截止日算出來的邊數不一樣的，答案有 26.1%、錯誤選項 20.7%。CF＋KG 排序模型的原型就這樣用過；改成依 split 從邊表重算後，交叉驗證的成績沒有變差（實驗 12），但規則上一定要用重算的。主要廠牌的部分見已知問題 4。
 7. **KG 不是純 MusicBrainz**：共同掛名佔歌手關係的 48.5%。它來自 ListenBrainz **所有使用者**在 2023-02-16 到 2024-12-31 播放過的歌，不只我們抽的 5,000 人。所以報告不能寫「KG 方法不需要其他使用者的紀錄」。這種關係只有聽歌日期，沒有 MusicBrainz 的最後修改時間，兩個 split 都整批使用。拿掉它以後，KG match 的 HR@10 從 0.588 變成 0.559。KG match 另外用到每位歌手的聽眾數，那也來自其他使用者。不用聽眾數時是 0.548。
 8. **嚴格過濾比較常刪到答案的資料**：MusicBrainz 上的一筆資料只要在截止日以後改過，整條關係就會被刪掉。validation 的候選裡，只看日期時有廠牌關係的，答案有 15.4% 全部失去，錯誤選項是 9.7%。所以用 KG 的方法可能被低估。會學習的模型也可能把「沒有資料」當成答案的線索，KG match 的單調限制擋不住這件事。沒有資料的特徵是 0，而 genres、地區、年代的每個特徵，在有資料的候選裡都有六成以上是負的。把廠牌關係拿掉重算，有廠牌的候選有 86% 分數變高，答案則是 43%。這件事對成績的影響很小：實驗 13 的對照保留候選的所有資料，只換成別人的聽歌紀錄，HR@10 是 0.116，亂猜是 0.103。

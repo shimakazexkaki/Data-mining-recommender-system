@@ -20,7 +20,7 @@ Uses only validation (answers_val is the only answer file read). Three checks, t
 Reports: reports/cf_kg_ltr_tuning_val.md / .json. Never touches test.
 
 usage:
-  python scripts/cf_kg_ltr_tune.py                 # clean, full and clean_kg_match, about 5 minutes on a laptop CPU
+  python scripts/cf_kg_ltr_tune.py                 # the 4 versions of cf_kg_ltr_rank.FEATURE_SETS, about 5 minutes on a laptop CPU
   python scripts/cf_kg_ltr_tune.py --ablation      # also the feature-group table, about 5 minutes more
 """
 import argparse
@@ -44,8 +44,7 @@ PARAMS = dict(objective="lambdarank", metric="ndcg", eval_at=[10], learning_rate
               lambdarank_truncation_level=20, seed=2026, deterministic=True, force_row_wise=True, num_threads=4,
               verbose=-1)
 MAX_ROUNDS, EARLY_STOP, ES_SHARE, FOLDS, FOLD_SEED = 2000, 100, 0.2, 5, 2026
-UNDATED = [f"kg match: {f}" for f in ("genre_own", "area_own", "era_own", "type_own")]   # as kg_match_tune.py
-UNDATED_ALL = UNDATED + [f"kg match: {a}_{w}" for a in ("genre", "area", "era") for w in ("nb", "lab")]
+UNDATED, UNDATED_ALL = lr.UNDATED, lr.UNDATED_ALL
 ABLATION = [("B4 + cf features only", ["cf"], ()),
             ("+ kg (path features, edge counts)", ["cf", "kg"], ()),
             ("+ kg + cf_over_kg", ["cf", "kg", "cf_over_kg"], ()),

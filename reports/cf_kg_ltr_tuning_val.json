@@ -93,6 +93,24 @@
    },
    "gained_vs_B4": 244,
    "lost_vs_B4": 133
+  },
+  "clean_kg_match_no_undated": {
+   "HR@10": 0.7347,
+   "NDCG@10": 0.4969,
+   "vs_B4": {
+    "HR@10_diff": 0.0187,
+    "HR@10_diff_ci95": [
+     0.0099,
+     0.0275
+    ],
+    "NDCG@10_diff": 0.0171,
+    "NDCG@10_diff_ci95": [
+     0.0107,
+     0.023
+    ]
+   },
+   "gained_vs_B4": 182,
+   "lost_vs_B4": 112
   }
  },
  "first_1000": {
@@ -149,6 +167,24 @@
    },
    "gained_vs_B4": 71,
    "lost_vs_B4": 37
+  },
+  "clean_kg_match_no_undated": {
+   "HR@10": 0.748,
+   "NDCG@10": 0.4989,
+   "vs_B4": {
+    "HR@10_diff": 0.027,
+    "HR@10_diff_ci95": [
+     0.009,
+     0.045
+    ],
+    "NDCG@10_diff": 0.0173,
+    "NDCG@10_diff_ci95": [
+     0.0056,
+     0.0291
+    ]
+   },
+   "gained_vs_B4": 54,
+   "lost_vs_B4": 27
   }
  },
  "ablation_cv": {
@@ -613,6 +649,91 @@
     "shown paths: 1 step: co-credit or collaboration": 0.0001,
     "shown paths: 2 steps: both band memberships": 0.0001,
     "shown paths: 1 step: band membership": 0.0,
+    "shown paths: 1 step: family or partner (too rare to measure)": 0.0,
+    "shown paths: 2 steps: other links through an artist": 0.0,
+    "shown paths: label: contract or ownership (signed by, founded, ...)": 0.0,
+    "has a path": 0.0
+   }
+  },
+  "clean_kg_match_no_undated": {
+   "features": [
+    "cf / max cf in question",
+    "ln(1 + cf)",
+    "cf rank",
+    "cf z-score in question",
+    "question: top-1 / top-2 cf",
+    "question: cf entropy",
+    "shown paths: 1 step: band membership",
+    "shown paths: 1 step: co-credit or collaboration",
+    "shown paths: 1 step: family or partner (too rare to measure)",
+    "shown paths: 2 steps: both band memberships",
+    "shown paths: 2 steps: both co-credits",
+    "shown paths: 2 steps: other links through an artist",
+    "shown paths: label: released on the same label",
+    "shown paths: label: contract or ownership (signed by, founded, ...)",
+    "kg score (sum of shown paths)",
+    "best path score",
+    "ln(1 + all paths found)",
+    "has a path",
+    "kg rank",
+    "kg score / max in question",
+    "question: candidates with a path",
+    "question: max kg score",
+    "ln(1 + artist edges)",
+    "ln(1 + label edges)",
+    "cf over KG: sum / max cf",
+    "cf over KG: max / max cf",
+    "cf over KG: neighbours played",
+    "endpoints: min 2024 listeners of start",
+    "endpoints: max ln(1 + user plays of start)",
+    "endpoints: any cold start",
+    "endpoints: distinct starts",
+    "confirm: max link / max cf",
+    "confirm: share of paths with a link",
+    "kg match: link_direct",
+    "kg match: link_via_artist",
+    "kg match: link_via_label",
+    "kg match: script_own",
+    "kg match: script_nb",
+    "kg match: script_lab"
+   ],
+   "rounds": 154,
+   "gain_share": {
+    "cf rank": 0.1756,
+    "cf / max cf in question": 0.169,
+    "question: top-1 / top-2 cf": 0.0871,
+    "cf z-score in question": 0.0804,
+    "kg match: link_via_label": 0.0484,
+    "kg match: link_via_artist": 0.0456,
+    "kg match: script_lab": 0.0373,
+    "cf over KG: neighbours played": 0.0369,
+    "ln(1 + label edges)": 0.0261,
+    "endpoints: min 2024 listeners of start": 0.0238,
+    "kg score / max in question": 0.0232,
+    "confirm: max link / max cf": 0.0225,
+    "ln(1 + cf)": 0.022,
+    "kg match: link_direct": 0.021,
+    "kg rank": 0.0207,
+    "question: cf entropy": 0.0206,
+    "kg match: script_own": 0.0195,
+    "kg match: script_nb": 0.0145,
+    "question: candidates with a path": 0.0121,
+    "endpoints: any cold start": 0.0114,
+    "cf over KG: max / max cf": 0.0112,
+    "ln(1 + artist edges)": 0.0109,
+    "cf over KG: sum / max cf": 0.0105,
+    "endpoints: max ln(1 + user plays of start)": 0.0097,
+    "question: max kg score": 0.0095,
+    "best path score": 0.009,
+    "kg score (sum of shown paths)": 0.0079,
+    "ln(1 + all paths found)": 0.0073,
+    "shown paths: label: released on the same label": 0.0018,
+    "endpoints: distinct starts": 0.0015,
+    "confirm: share of paths with a link": 0.0013,
+    "shown paths: 2 steps: both co-credits": 0.0012,
+    "shown paths: 2 steps: both band memberships": 0.0006,
+    "shown paths: 1 step: band membership": 0.0,
+    "shown paths: 1 step: co-credit or collaboration": 0.0,
     "shown paths: 1 step: family or partner (too rare to measure)": 0.0,
     "shown paths: 2 steps: other links through an artist": 0.0,
     "shown paths: label: contract or ownership (signed by, founded, ...)": 0.0,

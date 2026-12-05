@@ -24,7 +24,9 @@ NOT read (on test the recomputed counts equal them).
               area, decade, name script and type are among those artists. Genres, area, years and types have no
               timestamps (known issue 5).
 --features clean = cf + kg + cf_over_kg + endpoints + confirm;   full = clean + extra;
-           clean_kg_match = clean + kg_match, the main version (README section 3.5, step 4).
+           clean_kg_match = clean + kg_match, the main version (README section 3.5, step 4);
+           clean_kg_match_no_undated = clean_kg_match without the 10 kg_match features that read genres, area,
+           era or type (UNDATED_ALL), a control.
 
 The model file comes from cf_kg_ltr_tune.py, which trains it on validation answers (the only script here that reads
 data/answer_key/, and only answers_val). This script reads only data/inputs/ and that model file. It refuses a
@@ -37,6 +39,7 @@ usage:
   python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match   -> outputs/predictions/cf_kg_ltr_clean_kg_match_test.jsonl
   python scripts/cf_kg_ltr_rank.py --split test --features clean
   python scripts/cf_kg_ltr_rank.py --split test --features full
+  python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match_no_undated
 """
 import argparse
 import hashlib
@@ -76,13 +79,22 @@ GROUPS = {
 }
 FEATURE_SETS = {"clean": ["cf", "kg", "cf_over_kg", "endpoints", "confirm"],
                 "full": ["cf", "kg", "cf_over_kg", "endpoints", "confirm", "extra"],
-                "clean_kg_match": ["cf", "kg", "cf_over_kg", "endpoints", "confirm", "kg_match"]}
+                "clean_kg_match": ["cf", "kg", "cf_over_kg", "endpoints", "confirm", "kg_match"],
+                "clean_kg_match_no_undated": ["cf", "kg", "cf_over_kg", "endpoints", "confirm", "kg_match"]}
 ALL_FEATURES = [f for g in GROUPS.values() for f in g]
+# the kg_match features that read genres, area, era or type, which have no timestamps (known issue 5): the candidate's
+# own 4, then those of its KG neighbours and label mates
+UNDATED = [f"kg match: {f}" for f in ("genre_own", "area_own", "era_own", "type_own")]
+UNDATED_ALL = UNDATED + [f"kg match: {a}_{w}" for a in ("genre", "area", "era") for w in ("nb", "lab")]
+DROP = {"clean_kg_match_no_undated": UNDATED_ALL}       # the control version of README 3.5, step 4
 
 
 def columns(feature_set, drop=()):
     """indices into ALL_FEATURES for a feature set (or for a list of group names), leaving out the names in drop"""
-    groups = FEATURE_SETS[feature_set] if isinstance(feature_set, str) else feature_set
+    if isinstance(feature_set, str):
+        groups, drop = FEATURE_SETS[feature_set], [*drop, *DROP.get(feature_set, ())]
+    else:
+        groups = feature_set
     names = [f for g in groups for f in GROUPS[g] if f not in drop]
     return [ALL_FEATURES.index(f) for f in names], names
 

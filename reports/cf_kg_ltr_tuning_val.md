@@ -10,6 +10,7 @@ Written by `scripts/cf_kg_ltr_tune.py`. LightGBM LambdaRank that starts from B4 
 | clean | 0.7283 | 0.4912 | +0.0123 [0.0051, 0.02] | +0.0115 [0.0063, 0.0165] | 131／85 |
 | full | 0.7320 | 0.4953 | +0.0160 [0.008, 0.024] | +0.0155 [0.0105, 0.0207] | 141／81 |
 | clean_kg_match | 0.7457 | 0.5033 | +0.0297 [0.0198, 0.039] | +0.0235 [0.017, 0.0299] | 244／133 |
+| clean_kg_match_no_undated | 0.7347 | 0.4969 | +0.0187 [0.0099, 0.0275] | +0.0171 [0.0107, 0.023] | 182／112 |
 
 ## 2. Trained on the 2,743 questions outside the first 1,000, scored once on the first 1,000
 
@@ -19,6 +20,7 @@ Written by `scripts/cf_kg_ltr_tune.py`. LightGBM LambdaRank that starts from B4 
 | clean | 0.7330 | 0.4900 | +0.0120 [0.001, 0.023] | +0.0084 [0.0011, 0.0158] | 22／10 |
 | full | 0.7430 | 0.4941 | +0.0220 [0.008, 0.037] | +0.0126 [0.0034, 0.0223] | 38／16 |
 | clean_kg_match | 0.7550 | 0.4994 | +0.0340 [0.013, 0.054] | +0.0178 [0.0047, 0.0309] | 71／37 |
+| clean_kg_match_no_undated | 0.7480 | 0.4989 | +0.0270 [0.009, 0.045] | +0.0173 [0.0056, 0.0291] | 54／27 |
 
 ## 3. Feature groups (5-fold cross-validation, all validation)
 
@@ -41,3 +43,4 @@ Written by `scripts/cf_kg_ltr_tune.py`. LightGBM LambdaRank that starts from B4 
 - **clean** (101 rounds): cf rank 25%, cf / max cf in question 16%, question: top-1 / top-2 cf 11%, cf z-score in question 7%, kg score / max in question 5%, endpoints: min 2024 listeners of start 4%, cf over KG: neighbours played 4%, ln(1 + label edges) 4%, kg rank 3%, confirm: max link / max cf 3%, ln(1 + cf) 2%, best path score 2%
 - **full** (104 rounds): cf rank 21%, cf / max cf in question 18%, question: top-1 / top-2 cf 10%, cf z-score in question 9%, kg score / max in question 4%, genre overlap (play-weighted, / profile) 4%, endpoints: min 2024 listeners of start 3%, ln(1 + label edges) 3%, cf over KG: neighbours played 3%, confirm: max link / max cf 3%, ln(1 + 2024 plays) 2%, best path score 2%
 - **clean_kg_match** (262 rounds): cf rank 13%, cf / max cf in question 13%, cf z-score in question 8%, question: top-1 / top-2 cf 6%, kg match: genre_own 4%, kg match: area_own 4%, kg match: area_lab 4%, kg match: link_via_artist 3%, kg match: link_via_label 3%, kg match: genre_lab 2%, cf over KG: neighbours played 2%, kg score / max in question 2%
+- **clean_kg_match_no_undated** (154 rounds): cf rank 18%, cf / max cf in question 17%, question: top-1 / top-2 cf 9%, cf z-score in question 8%, kg match: link_via_label 5%, kg match: link_via_artist 5%, kg match: script_lab 4%, cf over KG: neighbours played 4%, ln(1 + label edges) 3%, endpoints: min 2024 listeners of start 2%, kg score / max in question 2%, confirm: max link / max cf 2%
