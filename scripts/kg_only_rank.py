@@ -3,11 +3,11 @@
 Same ranking as the KG-only ranker in kg05_check_kg.py / kg06_tune_on_validation.py: each candidate's score is the sum
 of its (at most 3) path scores in kg_paths_<split><suffix>.parquet; candidates without a path score 0; ties are broken
 by md5(candidate || qid). Reads only data/inputs/.
-On the full validation split this reproduces kg05's numbers (strict: HR@10 0.3583, NDCG@10 0.2258).
+On the full validation split this reproduces kg05's numbers (strict: HR@10 0.3460, NDCG@10 0.2200).
 
 usage:
   python scripts/kg_only_rank.py --split val                 -> outputs/predictions/kg_only_val.jsonl
-  python scripts/kg_only_rank.py --split val --limit 1000    (same subset as llm_rank.py --limit 1000)
+  python scripts/kg_only_rank.py --split val --limit 1000 --name kg_only1000   (same subset as llm_rank.py --limit 1000)
   python scripts/kg_only_rank.py --split val --path-suffix _date --name kg_only_date
 """
 import argparse

@@ -5,20 +5,20 @@
   {
    "group": "1 step: band membership",
    "tag": "very strong, x24",
-   "answers_with": 58,
-   "wrong_with": 235,
-   "share_of_answers": 0.02114,
-   "share_of_wrong": 0.000865,
-   "lift": 24.43
+   "answers_with": 54,
+   "wrong_with": 224,
+   "share_of_answers": 0.01969,
+   "share_of_wrong": 0.000825,
+   "lift": 23.87
   },
   {
    "group": "1 step: co-credit or collaboration",
    "tag": "strong, x9",
    "answers_with": 242,
-   "wrong_with": 2740,
+   "wrong_with": 2739,
    "share_of_answers": 0.08822,
-   "share_of_wrong": 0.01009,
-   "lift": 8.74
+   "share_of_wrong": 0.010086,
+   "lift": 8.75
   },
   {
    "group": "1 step: family or partner (too rare to measure)",
@@ -32,47 +32,47 @@
   {
    "group": "2 steps: both band memberships",
    "tag": "strong, x10",
-   "answers_with": 62,
-   "wrong_with": 618,
-   "share_of_answers": 0.0226,
-   "share_of_wrong": 0.002276,
-   "lift": 9.93
+   "answers_with": 56,
+   "wrong_with": 572,
+   "share_of_answers": 0.02042,
+   "share_of_wrong": 0.002106,
+   "lift": 9.69
   },
   {
    "group": "2 steps: both co-credits",
    "tag": "medium, x3",
-   "answers_with": 398,
-   "wrong_with": 13861,
-   "share_of_answers": 0.1451,
-   "share_of_wrong": 0.051043,
-   "lift": 2.84
+   "answers_with": 402,
+   "wrong_with": 13920,
+   "share_of_answers": 0.14655,
+   "share_of_wrong": 0.05126,
+   "lift": 2.86
   },
   {
    "group": "2 steps: other links through an artist",
    "tag": "medium, x4",
-   "answers_with": 93,
-   "wrong_with": 2410,
-   "share_of_answers": 0.0339,
-   "share_of_wrong": 0.008875,
-   "lift": 3.82
+   "answers_with": 86,
+   "wrong_with": 2295,
+   "share_of_answers": 0.03135,
+   "share_of_wrong": 0.008451,
+   "lift": 3.71
   },
   {
    "group": "label: released on the same label",
    "tag": "weak, x2",
-   "answers_with": 895,
-   "wrong_with": 47182,
-   "share_of_answers": 0.32629,
-   "share_of_wrong": 0.173746,
-   "lift": 1.88
+   "answers_with": 787,
+   "wrong_with": 44657,
+   "share_of_answers": 0.28691,
+   "share_of_wrong": 0.164448,
+   "lift": 1.74
   },
   {
    "group": "label: contract or ownership (signed by, founded, ...)",
    "tag": "medium, x3",
-   "answers_with": 27,
-   "wrong_with": 936,
-   "share_of_answers": 0.00984,
-   "share_of_wrong": 0.003447,
-   "lift": 2.86
+   "answers_with": 45,
+   "wrong_with": 1456,
+   "share_of_answers": 0.01641,
+   "share_of_wrong": 0.005362,
+   "lift": 3.06
   }
  ]
 }

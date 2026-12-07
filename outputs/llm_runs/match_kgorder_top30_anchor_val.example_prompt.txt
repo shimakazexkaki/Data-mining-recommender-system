@@ -1,0 +1,134 @@
+### qid val-02037
+### SYSTEM
+You are a music recommendation assistant. You help a listener discover artists they have never listened to before.
+### USER
+These are the artists this listener played most in 2024 (number of plays in brackets):
+- Aphex Twin [1201]
+- Anaal Nathrakh [810]
+- Animals as Leaders [748]
+- Pig Destroyer [688]
+- Nails [670]
+- Necrophagist [658]
+- Archspire [655]
+- Behemoth [623]
+- Discordance Axis [619]
+- Nine Inch Nails [547]
+- Aborted [495]
+- Ministry [455]
+- Atheist [429]
+- Squarepusher [420]
+- Cryptopsy [413]
+- Benga [373]
+- Cannibal Corpse [351]
+- Gorguts [350]
+- Human Remains [348]
+- Death [340]
+
+What stands out in everything this listener played in 2024 (share of the listening; xN = N times as common as among little-known artists in general):
+- genres: grindcore 22% (x27), death metal 26% (x8), technical death metal 13% (x20), hardcore techno 12% (x28), grime 9% (x21), metal 16% (x5), gabber 7% (x19), deathgrind 7% (x16)
+- places: Netherlands 25% (x13), United Kingdom 23% (x3), New Jersey 2% (x9), Poland 4% (x3)
+- decades: formed 1980s 18% (x3), formed 1990s 23% (x2)
+
+Below are 30 candidate artists. The listener has never listened to any of them. They were picked from a longer list by how well they fit this listener in a music knowledge graph. They are listed from the best fit to the weakest. "match" is the estimated chance that this listener starts playing the candidate. Under a name you may see:
+- facts: type, place, birth or formation year and genres. (xN) means about N times as common among this listener's artists as among little-known artists in general. Above 1 fits this listener's taste, below 1 speaks against it, and no number says nothing either way.
+- links: how the candidate is connected to artists this listener plays; [n] = played n times in 2024. "has member X (member of Y [12])" means that X is a member of the candidate and also of Y, which the listener plays.
+- around it: the most common genres and place of the artists connected to it or on its labels, not of the candidate itself.
+C001 | Crypsis | match 54%
+  facts: person, Zielona Góra | genres: hardstyle (x9)
+  links: member of Minus Militia [8]; co-credited with Radical Redemption [2]; on label "Minus Is More" (11 artists) with Minus Militia [8], Radical Redemption [2] and 1 more
+  around it: hardstyle (x9), electronic (x2), hardcore techno (x28), Netherlands (x13)
+C002 | Richie Hawtin | match 4.5%
+  facts: person, Canada (x2), born 1970 | genres: electronic (x2), minimal techno (x0.5), techno (x3)
+  links: member of Final Exposure (has member Joey Beltram [151]); on label "Moonshine Music" (71 artists) with Omar Santana [23], Joey Beltram [151]; on label "DJ Magazine" (62 artists) with Benga [373]
+  around it: techno (x3), electronic (x2), house, Canada (x2)
+C003 | Leon Bolier | match 4.3%
+  facts: person, Netherlands (x13), born 1980 | genres: trance
+  links: co-credited with W&W (co-credited with Headhunterz [2])
+  around it: trance, electronic (x2), vocal trance, Netherlands (x13)
+C004 | Studio Pressure | match 3.1%
+  facts: person, United Kingdom (x3), born 1972 | genres: jungle (x3)
+  around it: drum and bass, jungle (x3), downtempo (x0.3), United Kingdom (x3)
+C005 | Illum Sphere | match 2.2%
+  facts: person, United Kingdom (x3) | genres: outsider house, post-dubstep, techno (x3)
+  links: on label "Tectonic" (51 artists) with Benga [373], Skream [39] and 1 more; on label "Beat Records" (220 artists) with LFO [66], Amon Tobin [136] and 9 more
+  around it: electronic (x2), grime (x21), orchestral, United States
+C006 | Uruk‐Hai | match 1.7%
+  facts: person, Austria (x0.3), born 1999
+  links: on label "Vibrio Cholerae Records" (3 artists) with Agathocles [11]
+  around it: black metal (x3), atmospheric black metal (x0.4), ambient, Germany
+C007 | Mascarpone | match 1.3%
+  facts: person, Montpellier | genres: techno (x3)
+  around it: new beat, techno (x3), France (x0.4)
+C008 | Jamezy | match 1.1%
+  facts: person, United Kingdom (x3)
+  links: co-credited with DRS (co-credited with DJ Zinc [6])
+  around it: drum and bass, house, jungle (x3), United Kingdom (x3)
+C009 | Sjellos | match 1.0%
+  facts: person, Germany | genres: dark ambient (x4)
+  around it: dark ambient (x4), ambient, drone (x0.3), Sweden (x0.5)
+C010 | Paul SG | match 0.8%
+  facts: person, Austria (x0.3) | genres: drum and bass
+  links: co-credited with DJ Marky (co-credited with DJ Zinc [6])
+  around it: drum and bass, liquid funk, jungle (x3), United Kingdom (x3)
+C011 | All Pigs Must Die | match 0.8%
+  facts: group, United States, formed 2010 | genres: hardcore punk, crust punk (x4), metalcore (x3)
+  links: on label "Southern Lord" (144 artists) with Iskra [7], Nails [670] and 1 more
+  around it: doom metal (x0.2), metal (x5), black metal (x3), United States
+C012 | Bucky | match 0.8%
+  facts: person, London (x2)
+  around it: New Orleans
+C013 | Matty Wood$ | match 0.8%
+  facts: person
+C014 | Igulfrid | match 0.8%
+  facts: person
+C015 | IISO | match 0.8%
+  nothing is known about this artist
+C016 | Sturmmann | match 0.8%
+  nothing is known about this artist
+C017 | Clariloops | match 0.8%
+  nothing is known about this artist
+C018 | Black Casino and the Ghost | match 0.8%
+  nothing is known about this artist
+C019 | ixaras | match 0.7%
+  facts: person, Brisbane (x0.6)
+C020 | Milkwish | match 0.7%
+  facts: person, Poland (x3) | genres: afro house (x0.6), dance, deep house (x0.4), edm, house
+  links: co-credited with Tom Novy (co-credited with Roll Deep [95]); on label "Kontor Records" (410 artists) with DJ Paul Elstak [8]
+  around it: house, electronic (x2), trance, United Kingdom (x3)
+C021 | Hundaes | match 0.7%
+  facts: New Zealand (x0.3)
+C022 | Gustavo Coutinho | match 0.7%
+  facts: person, Brazil (x0.3)
+C023 | Magnus Deus | match 0.7%
+  facts: formed 2017
+C024 | Slackjaw | match 0.7%
+  facts: group, United States, formed 2018
+C025 | For Giants | match 0.7%
+  facts: group, United States | genres: djent (x8), instrumental (x0.2), instrumental rock (x0.6), progressive metal (x4)
+  around it: Louisville
+C026 | DJ Scot Project | match 0.6%
+  facts: person, Germany | genres: electronic (x2), hard trance
+  links: co-credited with Derb (co-credited with DJ Isaac [7]); on label "Central Station" (186 artists) with Critical Mass [13], Scott Brown [1] and 2 more; on label "Blow Up" (69 artists) with The Prodigy [2]
+  around it: trance, electronic (x2), techno (x3), Germany
+C027 | Steph Strings | match 0.6%
+  facts: person
+  around it: Merimbula
+C028 | Judah Earl | match 0.5%
+  facts: person, Kansas City
+  around it: ambient, edm, electroacoustic (x0.6), United States
+C029 | Nachtblut | match 0.5%
+  facts: group, Germany, formed 2007 | genres: black metal (x3), melodic black metal (x0.5)
+  links: on label "Mazzar Records" (98 artists) with Aborted [495], Behemoth [623] and 2 more; on label "Soyuz Music" (274 artists) with Behemoth [623], Napalm Death [284] and 4 more
+  around it: metal (x5), gothic metal (x0.4), rock (x0), Germany
+C030 | Brimstone | match 0.5%
+  facts: group, formed 2017
+  around it: Ufa
+
+Task: choose the 10 candidates this listener is most likely to start listening to, best first.
+The list is already sorted by fit, and C001-C010 are the best starting point. Start from them in this order. Change it only where you have a clear reason: you may replace at most 3 of these 10 with candidates from further down, and you may move candidates up or down.
+Rules:
+- Use only candidate IDs from the list above (like C001). Choose 10 different IDs.
+- For each pick, give one short reason (at most 20 words).
+- A reason may use only what is printed under that candidate and in the listener's profile above. Never mention a link to an artist that is not printed under that candidate. If nothing is known about a candidate, say so.
+Reply with JSON only, in this format:
+{"ranking": [{"id": "C001", "reason": "..."}, ...]}

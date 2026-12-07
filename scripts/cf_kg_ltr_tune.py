@@ -12,12 +12,15 @@ Uses only validation (answers_val is the only answer file read). Three checks, t
      eval_subset.py and cf_kg_hybrid_tune.py).
   2. The team's usual check: train on the 2,743 questions outside the first 1,000 (rank_data.select_questions),
      score the first 1,000 once -> outputs/predictions/cf_kg_ltr_<features>_1000_val.jsonl.
-  3. --ablation: the cross-validation of 1. for each group of features added on top of B4.
-  Final models: trained on all 3,743 questions -> reports/cf_kg_ltr_<features>_model.txt, read by cf_kg_ltr_rank.py.
+  3. --ablation: the cross-validation of 1. for groups of features added on top of B4, and for clean_kg_match without
+     its features that read genres, area, era or type (no timestamps, README section 7, known issue 5): first only
+     the candidate's own 4, then all 10 (also those of its KG neighbours and label mates).
+  Final models: all 3,743 questions (2,995 to fit, 748 to decide when to stop) -> reports/cf_kg_ltr_<features>_model.txt,
+  read by cf_kg_ltr_rank.py.
 Reports: reports/cf_kg_ltr_tuning_val.md / .json. Never touches test.
 
 usage:
-  python scripts/cf_kg_ltr_tune.py                 # clean and full, about 5 minutes on a laptop CPU
+  python scripts/cf_kg_ltr_tune.py                 # the 4 versions of cf_kg_ltr_rank.FEATURE_SETS, about 5 minutes on a laptop CPU
   python scripts/cf_kg_ltr_tune.py --ablation      # also the feature-group table, about 5 minutes more
 """
 import argparse
@@ -41,13 +44,19 @@ PARAMS = dict(objective="lambdarank", metric="ndcg", eval_at=[10], learning_rate
               lambdarank_truncation_level=20, seed=2026, deterministic=True, force_row_wise=True, num_threads=4,
               verbose=-1)
 MAX_ROUNDS, EARLY_STOP, ES_SHARE, FOLDS, FOLD_SEED = 2000, 100, 0.2, 5, 2026
-ABLATION = [("B4 + cf features only", ["cf"]),
-            ("+ kg (path features, edge counts)", ["cf", "kg"]),
-            ("+ kg + cf_over_kg", ["cf", "kg", "cf_over_kg"]),
-            ("+ kg + endpoints", ["cf", "kg", "endpoints"]),
-            ("+ kg + confirm", ["cf", "kg", "confirm"]),
-            ("clean = + kg + cf_over_kg + endpoints + confirm", "clean"),
-            ("full = clean + popularity, genres, area", "full")]
+UNDATED, UNDATED_ALL = lr.UNDATED, lr.UNDATED_ALL
+ABLATION = [("B4 + cf features only", ["cf"], ()),
+            ("+ kg (path features, edge counts)", ["cf", "kg"], ()),
+            ("+ kg + cf_over_kg", ["cf", "kg", "cf_over_kg"], ()),
+            ("+ kg + endpoints", ["cf", "kg", "endpoints"], ()),
+            ("+ kg + confirm", ["cf", "kg", "confirm"], ()),
+            ("clean = + kg + cf_over_kg + endpoints + confirm", "clean", ()),
+            ("full = clean + popularity, genres, area", "full", ()),
+            ("+ kg_match only (no kg, cf_over_kg, endpoints, confirm)", ["cf", "kg_match"], ()),
+            ("clean_kg_match = clean + kg_match", "clean_kg_match", ()),
+            ("clean_kg_match without the candidate's own genres, area, era, type", "clean_kg_match", UNDATED),
+            ("clean_kg_match without any genres, area, era, type (also of KG neighbours and label mates)",
+             "clean_kg_match", UNDATED_ALL)]
 
 
 def train(qs, cols, rows, init, label):
@@ -127,7 +136,7 @@ def main():
 
     out = {"settings": {"params": PARAMS, "init_scale": lr.INIT_SCALE, "max_rounds": MAX_ROUNDS,
                         "early_stopping": EARLY_STOP, "early_stopping_share": ES_SHARE, "folds": FOLDS,
-                        "fold_seed": FOLD_SEED, "lightgbm": lgb.__version__},
+                        "fold_seed": FOLD_SEED, "lightgbm": lgb.__version__, "kg_match_code": lr.kg_match_code()},
            "B4": {"cv_all_val": dict(zip(("HR@10", "NDCG@10"), map(ht.mean, hit_ndcg(allq, b4_sc, ans)))),
                   "first_1000": dict(zip(("HR@10", "NDCG@10"), map(ht.mean, hit_ndcg(first, b4_sc, ans))))},
            "cv_all_val": {}, "first_1000": {}, "ablation_cv": {}, "final_models": {}}
@@ -152,15 +161,15 @@ def main():
               f"first 1,000 {out['first_1000'][fs]['HR@10']}/{out['first_1000'][fs]['NDCG@10']} ({time.time() - t0:.0f} s)",
               flush=True)
     if args.ablation:
-        for label_txt, groups in ABLATION:
-            cols, _ = lr.columns(groups)
+        for label_txt, groups, drop in ABLATION:
+            cols, _ = lr.columns(groups, drop)
             out["ablation_cv"][label_txt] = summary(allq, crossval(cols))
             print(f"ablation {label_txt}: {out['ablation_cv'][label_txt]['HR@10']} ({time.time() - t0:.0f} s)", flush=True)
 
     with open(f"{R}/reports/cf_kg_ltr_tuning_val.json", "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)
     write_md(R, out)
-    print(f"-> reports/cf_kg_ltr_tuning_val.json and .md, models reports/cf_kg_ltr_<clean|full>_model.txt "
+    print(f"-> reports/cf_kg_ltr_tuning_val.json and .md, models reports/cf_kg_ltr_<features>_model.txt "
           f"({time.time() - t0:.0f} s)")
 
 
@@ -184,7 +193,7 @@ def write_md(R, out):
     if out["ablation_cv"]:
         L += ["", "## 3. Feature groups (5-fold cross-validation, all validation)", "", head]
         L += [row(name, r) for name, r in out["ablation_cv"].items()]
-    L += ["", "## 4. Final models (trained on all validation): share of the split gain, top 12", ""]
+    L += ["", "## 4. Final models (all validation: 80% to fit, 20% to decide when to stop): share of the split gain, top 12", ""]
     for fs, m in out["final_models"].items():
         top = list(m["gain_share"].items())[:12]
         L += [f"- **{fs}** ({m['rounds']} rounds): " + ", ".join(f"{n} {g:.0%}" for n, g in top)]

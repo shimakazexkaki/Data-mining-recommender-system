@@ -19,19 +19,31 @@ NOT read (on test the recomputed counts equal them).
   confirm     whether the two ends of each path also share listeners: B4's own link between candidate and start
   extra       (--features full only) 2024 popularity, number of liked artists, genres / area overlap with the
               artists the user plays. Genres and area have no timestamps (README section 7, known issue 5).
---features clean = cf + kg + cf_over_kg + endpoints + confirm;   full = clean + extra.
+  kg_match    (--features clean_kg_match only) the 16 features of kg_match.py (README experiment 13): KG links between
+              the candidate and every artist the user played in 2024, and how over-represented the candidate's genres,
+              area, decade, name script and type are among those artists. Genres, area, years and types have no
+              timestamps (known issue 5).
+--features clean = cf + kg + cf_over_kg + endpoints + confirm;   full = clean + extra;
+           clean_kg_match = clean + kg_match, the main version (README section 3.5, step 4);
+           clean_kg_match_no_undated = clean_kg_match without the 10 kg_match features that read genres, area,
+           era or type (UNDATED_ALL), a control.
 
 The model file comes from cf_kg_ltr_tune.py, which trains it on validation answers (the only script here that reads
-data/answer_key/, and only answers_val). This script reads only data/inputs/ and that model file.
+data/answer_key/, and only answers_val). This script reads only data/inputs/ and that model file. It refuses a
+clean_kg_match model when the kg_match.py code or constants behind the 16 features changed after training.
 --split val scores with the final model, which has seen every validation answer: use it only to check the pipeline.
 The fair validation numbers are the out-of-fold predictions written by cf_kg_ltr_tune.py. Run --split test once,
 after the settings are final.
 
 usage:
-  python scripts/cf_kg_ltr_rank.py --split test --features clean      -> outputs/predictions/cf_kg_ltr_clean_test.jsonl
+  python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match   -> outputs/predictions/cf_kg_ltr_clean_kg_match_test.jsonl
+  python scripts/cf_kg_ltr_rank.py --split test --features clean
   python scripts/cf_kg_ltr_rank.py --split test --features full
+  python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match_no_undated
 """
 import argparse
+import hashlib
+import inspect
 import json
 import math
 import os
@@ -43,6 +55,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import b4_cf_rank as b4  # noqa: E402
 import cf_kg_hybrid_rank as hy  # noqa: E402
+import kg_match as km  # noqa: E402
 import rank_data as rd  # noqa: E402
 
 INIT_SCALE = 2.0                      # the learned corrections are added to INIT_SCALE x B4's z-score
@@ -62,17 +75,36 @@ GROUPS = {
     "extra": ["2024 listeners", "ln(1 + 2024 plays)", "question: ln(1 + liked artists)",
               "genre overlap (play-weighted, / profile)", "genres matched", "has genres",
               "ln(1 + liked artists in the same area)", "has area"],
+    "kg_match": [f"kg match: {f}" for f in km.FEATURES],
 }
 FEATURE_SETS = {"clean": ["cf", "kg", "cf_over_kg", "endpoints", "confirm"],
-                "full": ["cf", "kg", "cf_over_kg", "endpoints", "confirm", "extra"]}
+                "full": ["cf", "kg", "cf_over_kg", "endpoints", "confirm", "extra"],
+                "clean_kg_match": ["cf", "kg", "cf_over_kg", "endpoints", "confirm", "kg_match"],
+                "clean_kg_match_no_undated": ["cf", "kg", "cf_over_kg", "endpoints", "confirm", "kg_match"]}
 ALL_FEATURES = [f for g in GROUPS.values() for f in g]
+# the kg_match features that read genres, area, era or type, which have no timestamps (known issue 5): the candidate's
+# own 4, then those of its KG neighbours and label mates
+UNDATED = [f"kg match: {f}" for f in ("genre_own", "area_own", "era_own", "type_own")]
+UNDATED_ALL = UNDATED + [f"kg match: {a}_{w}" for a in ("genre", "area", "era") for w in ("nb", "lab")]
+DROP = {"clean_kg_match_no_undated": UNDATED_ALL}       # the control version of README 3.5, step 4
 
 
-def columns(feature_set):
-    """indices into ALL_FEATURES for a feature set (or for a list of group names)"""
-    groups = FEATURE_SETS[feature_set] if isinstance(feature_set, str) else feature_set
-    names = [f for g in groups for f in GROUPS[g]]
+def columns(feature_set, drop=()):
+    """indices into ALL_FEATURES for a feature set (or for a list of group names), leaving out the names in drop"""
+    if isinstance(feature_set, str):
+        groups, drop = FEATURE_SETS[feature_set], [*drop, *DROP.get(feature_set, ())]
+    else:
+        groups = feature_set
+    names = [f for g in groups for f in GROUPS[g] if f not in drop]
     return [ALL_FEATURES.index(f) for f in names], names
+
+
+def kg_match_code():
+    """fingerprint of the kg_match.py code and constants that compute the 16 kg_match features: cf_kg_ltr_tune.py keeps
+    it in the json, and main() refuses a model trained on features from other code"""
+    parts = [inspect.getsource(f) for f in (km.KG, km.Listeners, km.features, km.scale_rows, km.one_hot, km.name_script)]
+    parts += [f"{c} = {getattr(km, c)!r}" for c in ("OK_COLUMN", "RELATION_WEIGHT", "NICHE", "LABEL_SIZE", "KAPPA", "FEATURES")]
+    return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:16]
 
 
 class Context:
@@ -117,7 +149,7 @@ class Context:
             self.starts.setdefault((qid, c), []).append(a)
         self.liked = rd.load_liked(root, list({q["user_id"] for q in qs}), top_k=10 ** 6)  # every artist >= 5 plays
         need = cands | {a for v in self.liked.values() for a, _ in v}
-        self.attrs = rd.load_attrs(root, need)
+        self.attrs = rd.load_attrs(root, need, split)
         self.pop = {a: (l or 0, p or 0) for a, l, p in con.execute(
             f"SELECT artist, listeners_2024, plays_2024 FROM read_parquet('{root}/data/inputs/artist_popularity_2024.parquet')"
         ).fetchall()}
@@ -132,6 +164,9 @@ class Context:
                 if x:
                     area[x] = area.get(x, 0) + 1
             self.profile[u] = (gw, area, sum(math.log1p(p) for _, p in lst) or 1.0, {a: p for a, p in lst})
+        kgm = km.KG(root, split)                         # kg_match.py builds its KG with the same cut (OK_COLUMN)
+        X = km.features(kgm, km.Listeners(root, kgm, qs))  # questions x candidates (in q["candidates"] order) x 16
+        self.kg_match = {q["qid"]: X[k] for k, q in enumerate(qs)}
         print(f"features for {len(qs)} {split} questions: data loaded in {time.time() - t0:.0f} s", flush=True)
 
     def _affinity(self, g, a):
@@ -184,7 +219,7 @@ class Context:
                     math.log1p(len(self.liked.get(u, []))), sum(gw.get(x, 0.0) for x in gs) / tot,
                     sum(1 for x in gs if x in gw), float(bool(gs)),
                     math.log1p(area.get(at.get("area"), 0)) if at.get("area") else 0.0, float(bool(at.get("area")))]
-            out.append(cf_f + kg_f + ckg_f + end_f + con_f + ex_f)
+            out.append(cf_f + kg_f + ckg_f + end_f + con_f + ex_f + list(self.kg_match[qid][i]))
         return np.array(out, dtype=np.float64)
 
     def init_score(self, q):
@@ -203,18 +238,24 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", default=".")
     ap.add_argument("--split", required=True, choices=["val", "test"])
-    ap.add_argument("--features", default="clean", choices=list(FEATURE_SETS))
+    ap.add_argument("--features", default="clean_kg_match", choices=list(FEATURE_SETS))
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--name", default=None)
     args = ap.parse_args()
+    if args.limit and not args.name:
+        ap.error("--limit writes only some of the questions: give that file its own --name")
     R, t0 = args.root, time.time()
     path = f"{R}/reports/cf_kg_ltr_{args.features}_model.txt"
     if not os.path.exists(path):
         sys.exit(f"{path} is missing: run python scripts/cf_kg_ltr_tune.py first")
-    meta = json.load(open(f"{R}/reports/cf_kg_ltr_tuning_val.json", encoding="utf-8"))["final_models"][args.features]
+    tuning = json.load(open(f"{R}/reports/cf_kg_ltr_tuning_val.json", encoding="utf-8"))
     cols, names = columns(args.features)
-    if meta["features"] != names:
+    if tuning["final_models"][args.features]["features"] != names:
         sys.exit(f"{path} was trained with other features: rerun python scripts/cf_kg_ltr_tune.py")
+    if "kg_match" in FEATURE_SETS[args.features] and tuning["settings"].get("kg_match_code") != kg_match_code():
+        sys.exit(f"{path} was trained with other kg_match features: the kg_match.py code or constants behind them "
+                 "changed since (comments count). Restore the version it was trained with (git log -p -- scripts/kg_match.py), "
+                 "or, before any test run, retrain with python scripts/cf_kg_ltr_tune.py . --ablation (README 3.5, step 4)")
     with open(path, encoding="utf-8") as f:   # text mode turns Windows line endings (git checkout) back into \n;
         model = lgb.Booster(model_str=f.read())  # LightGBM's own file reader fails on \r\n
     qs = rd.select_questions(rd.load_questions(R, args.split), args.limit)
