@@ -1,8 +1,10 @@
 """kg05: check the KG and the paths, and write reports/kg_checks.md + reports/kg_path_examples.md.
 
 What is checked
-  1. coverage   share of cold artists with each kind of edge, under both time filters (ok_date / ok_strict)
-  2. leakage    no kept edge can be dated after the test start
+  1. coverage   share of cold artists with each kind of edge, under both time filters (ok_date / ok_strict) and both cut
+                dates (test start 2025-07-01: ok_*; validation start 2025-01-01: ok_*_val)
+  2. leakage    no kept edge can be dated after the start of the split that uses it; how many edges the
+                validation cut removes on top of the test cut
   3. paths      share of candidates that get >= 1 path, answers vs wrong options, per path type and relation.
                 Answer-dependent numbers use VALIDATION only: test answers are not looked at before the final run.
   4. a KG-only ranker on validation (rank candidates by their best path score) -> how much signal the paths carry
@@ -12,7 +14,7 @@ usage: python kg05_check_kg.py <root> <paths_suffix_strict> <paths_suffix_date>
 import json, math, sys
 import duckdb
 
-ROOT = sys.argv[1]
+ROOT = sys.argv[1].replace("\\", "/")
 SUF = {"strict": sys.argv[2] if len(sys.argv) > 2 else "", "date": sys.argv[3] if len(sys.argv) > 3 else "_date"}
 INP, KEY, KG = f"{ROOT}/data/inputs", f"{ROOT}/data/answer_key", f"{ROOT}/data/inputs/kg"
 con = duckdb.connect()
@@ -25,7 +27,7 @@ con.execute(f"CREATE VIEW attrs AS SELECT * FROM read_parquet('{KG}/artist_attri
 con.execute(f"CREATE TABLE cold AS SELECT artist FROM read_parquet('{INP}/artist_popularity_2024.parquet') WHERE popularity_class = 'cold'")
 
 # 1. coverage of cold artists
-for mode in ("date", "strict"):
+for mode in ("date", "strict", "date_val", "strict_val"):
     ok = f"ok_{mode}"
     R[f"coverage_cold_{mode}"] = dict(zip(
         ["n", "member_of", "collaboration", "co_credited", "any_artist_rel", "label", "area", "genre",
@@ -45,7 +47,10 @@ R["leakage"] = dict(
     artist_edges_kept_with_begin_after_2025=one("SELECT count(*) FROM ea WHERE ok_date AND begin_year > 2025")[0],
     artist_edges_dated=one("SELECT avg((begin_year IS NOT NULL)::INT) FROM ea WHERE source = 'musicbrainz'")[0],
     artist_edges_dropped_by_strict=one("SELECT avg((ok_date AND NOT ok_strict)::INT) FROM ea WHERE source = 'musicbrainz'")[0],
-    label_edges_dropped_by_strict=one("SELECT avg((ok_date AND NOT ok_strict)::INT) FROM el")[0])
+    label_edges_dropped_by_strict=one("SELECT avg((ok_date AND NOT ok_strict)::INT) FROM el")[0],
+    val_artist_edges_kept_with_begin_2025_or_later=one("SELECT count(*) FROM ea WHERE ok_date_val AND begin_year >= 2025")[0],
+    artist_edges_dropped_by_val_cut=one("SELECT avg((ok_strict AND NOT ok_strict_val)::INT) FROM ea WHERE source = 'musicbrainz'")[0],
+    label_edges_dropped_by_val_cut=one("SELECT avg((ok_strict AND NOT ok_strict_val)::INT) FROM el")[0])
 
 # 3./4. paths
 con.execute(f"CREATE TABLE ans AS SELECT * FROM read_json('{KEY}/answers_val.jsonl', columns={{'qid': 'VARCHAR', 'positive': 'VARCHAR', 'pos_listeners': 'INTEGER'}})")
@@ -85,18 +90,25 @@ ex = con.execute(f"""SELECT qid, path_rank, via, path_text FROM read_parquet('{I
 json.dump(R, open(f"{ROOT}/reports/kg_checks.json", "w", encoding="utf-8"), indent=1, default=str)
 pct = lambda x: f"{100 * x:.1f}%"
 L = ["# KG 檢查結果", "", "由 `scripts/kg05_check_kg.py` 產生。和答案有關的數字只用 validation；test 的答案要等最後才看。", "",
-     "## 1. 冷門歌手的 KG 覆蓋率", "", "| 關係 | 日期過濾（ok_date） | 嚴格過濾（ok_strict） |", "|---|---|---|"]
+     "## 1. 冷門歌手的 KG 覆蓋率", "",
+     "test 用的截止日是 2025-07-01（`ok_*`），validation 用 2025-01-01（`ok_*_val`）。", "",
+     "| 關係 | 日期（test） | 嚴格（test） | 日期（validation） | 嚴格（validation） |", "|---|---|---|---|---|"]
 names = {"member_of": "團員類", "collaboration": "合作類", "co_credited": "共同掛名", "any_artist_rel": "任一 MusicBrainz 歌手關係",
          "label": "廠牌", "area": "地區", "genre": "類型", "doc_def_member_collab_label_area": "提案定義（團員／合作／廠牌／地區）",
          "no_area_member_collab_label": "不含地區（團員／合作／廠牌）", "any_relation_incl_cocredit": "任一關係（含共同掛名、廠牌）"}
 for k, v in names.items():
-    L.append(f"| {v} | {pct(R['coverage_cold_date'][k])} | {pct(R['coverage_cold_strict'][k])} |")
+    L.append(f"| {v} | {pct(R['coverage_cold_date'][k])} | {pct(R['coverage_cold_strict'][k])} | "
+             f"{pct(R['coverage_cold_date_val'][k])} | {pct(R['coverage_cold_strict_val'][k])} |")
 lk = R["leakage"]
 L += ["", "## 2. 時間洩漏", "",
       f"- 保留的邊中，開始年份晚於 2025 的：{lk['artist_edges_kept_with_begin_after_2025']} 條",
       f"- MusicBrainz 歌手關係有開始日期的比例：{pct(lk['artist_edges_dated'])}",
-      f"- 嚴格過濾額外拿掉的歌手關係：{pct(lk['artist_edges_dropped_by_strict'])}；額外拿掉的廠牌邊：{pct(lk['label_edges_dropped_by_strict'])}", "",
-      "## 3. 有路徑的候選比例", "", "| 時間過濾 | validation | test |", "|---|---|---|"]
+      f"- 嚴格過濾額外拿掉的歌手關係：{pct(lk['artist_edges_dropped_by_strict'])}；額外拿掉的廠牌邊：{pct(lk['label_edges_dropped_by_strict'])}",
+      f"- validation 用的邊中，開始年份在 2025 以後的：{lk['val_artist_edges_kept_with_begin_2025_or_later']} 條",
+      f"- validation 截止日（2025-01-01）在 test 的嚴格過濾之外，再拿掉的歌手關係：{pct(lk['artist_edges_dropped_by_val_cut'])}；"
+      f"廠牌邊：{pct(lk['label_edges_dropped_by_val_cut'])}", "",
+      "## 3. 有路徑的候選比例", "", "每個 split 用自己的截止日（validation 2025-01-01、test 2025-07-01）。", "",
+     "| 時間過濾 | validation | test |", "|---|---|---|"]
 for mode in ("strict", "date"):
     L.append(f"| {mode} | {pct(R[f'paths_{mode}_val_candidates_with_path'])} | {pct(R[f'paths_{mode}_test_candidates_with_path'])} |")
 L += ["", "## 4. validation：答案 vs 錯誤選項（嚴格過濾）", "", "| | 答案 | 錯誤選項 | 倍數 |", "|---|---|---|---|"]

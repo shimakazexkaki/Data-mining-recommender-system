@@ -1,0 +1,409 @@
+{
+ "settings": {
+  "params": {
+   "objective": "lambdarank",
+   "metric": "ndcg",
+   "eval_at": [
+    10
+   ],
+   "learning_rate": 0.03,
+   "num_leaves": 15,
+   "min_data_in_leaf": 200,
+   "feature_fraction": 0.8,
+   "bagging_fraction": 0.8,
+   "bagging_freq": 1,
+   "lambda_l2": 1.0,
+   "lambdarank_truncation_level": 20,
+   "seed": 2026,
+   "deterministic": true,
+   "force_row_wise": true,
+   "num_threads": 4,
+   "verbose": -1
+  },
+  "init_scale": 2.0,
+  "max_rounds": 2000,
+  "early_stopping": 100,
+  "early_stopping_share": 0.2,
+  "folds": 5,
+  "fold_seed": 2026,
+  "lightgbm": "4.7.0"
+ },
+ "B4": {
+  "cv_all_val": {
+   "HR@10": 0.716,
+   "NDCG@10": 0.4798
+  },
+  "first_1000": {
+   "HR@10": 0.721,
+   "NDCG@10": 0.4816
+  }
+ },
+ "cv_all_val": {
+  "clean": {
+   "HR@10": 0.731,
+   "NDCG@10": 0.4915,
+   "vs_B4": {
+    "HR@10_diff": 0.015,
+    "HR@10_diff_ci95": [
+     0.0075,
+     0.0224
+    ],
+    "NDCG@10_diff": 0.0118,
+    "NDCG@10_diff_ci95": [
+     0.0067,
+     0.0167
+    ]
+   },
+   "gained_vs_B4": 131,
+   "lost_vs_B4": 75
+  },
+  "full": {
+   "HR@10": 0.7318,
+   "NDCG@10": 0.4946,
+   "vs_B4": {
+    "HR@10_diff": 0.0158,
+    "HR@10_diff_ci95": [
+     0.0077,
+     0.0238
+    ],
+    "NDCG@10_diff": 0.0149,
+    "NDCG@10_diff_ci95": [
+     0.0099,
+     0.02
+    ]
+   },
+   "gained_vs_B4": 140,
+   "lost_vs_B4": 81
+  }
+ },
+ "first_1000": {
+  "clean": {
+   "HR@10": 0.739,
+   "NDCG@10": 0.4903,
+   "vs_B4": {
+    "HR@10_diff": 0.018,
+    "HR@10_diff_ci95": [
+     0.004,
+     0.033
+    ],
+    "NDCG@10_diff": 0.0087,
+    "NDCG@10_diff_ci95": [
+     -0.0009,
+     0.0192
+    ]
+   },
+   "gained_vs_B4": 36,
+   "lost_vs_B4": 18
+  },
+  "full": {
+   "HR@10": 0.743,
+   "NDCG@10": 0.4941,
+   "vs_B4": {
+    "HR@10_diff": 0.022,
+    "HR@10_diff_ci95": [
+     0.008,
+     0.037
+    ],
+    "NDCG@10_diff": 0.0126,
+    "NDCG@10_diff_ci95": [
+     0.0034,
+     0.0223
+    ]
+   },
+   "gained_vs_B4": 38,
+   "lost_vs_B4": 16
+  }
+ },
+ "ablation_cv": {
+  "B4 + cf features only": {
+   "HR@10": 0.7155,
+   "NDCG@10": 0.4777,
+   "vs_B4": {
+    "HR@10_diff": -0.0005,
+    "HR@10_diff_ci95": [
+     -0.0016,
+     0.0005
+    ],
+    "NDCG@10_diff": -0.002,
+    "NDCG@10_diff_ci95": [
+     -0.0039,
+     -0.0002
+    ]
+   },
+   "gained_vs_B4": 1,
+   "lost_vs_B4": 3
+  },
+  "+ kg (path features, edge counts)": {
+   "HR@10": 0.7203,
+   "NDCG@10": 0.4815,
+   "vs_B4": {
+    "HR@10_diff": 0.0043,
+    "HR@10_diff_ci95": [
+     -0.0021,
+     0.0112
+    ],
+    "NDCG@10_diff": 0.0018,
+    "NDCG@10_diff_ci95": [
+     -0.0031,
+     0.0066
+    ]
+   },
+   "gained_vs_B4": 90,
+   "lost_vs_B4": 74
+  },
+  "+ kg + cf_over_kg": {
+   "HR@10": 0.7224,
+   "NDCG@10": 0.4861,
+   "vs_B4": {
+    "HR@10_diff": 0.0064,
+    "HR@10_diff_ci95": [
+     -0.0011,
+     0.0144
+    ],
+    "NDCG@10_diff": 0.0063,
+    "NDCG@10_diff_ci95": [
+     0.001,
+     0.0117
+    ]
+   },
+   "gained_vs_B4": 118,
+   "lost_vs_B4": 94
+  },
+  "+ kg + endpoints": {
+   "HR@10": 0.7246,
+   "NDCG@10": 0.4887,
+   "vs_B4": {
+    "HR@10_diff": 0.0085,
+    "HR@10_diff_ci95": [
+     0.0013,
+     0.0158
+    ],
+    "NDCG@10_diff": 0.0089,
+    "NDCG@10_diff_ci95": [
+     0.0035,
+     0.0141
+    ]
+   },
+   "gained_vs_B4": 114,
+   "lost_vs_B4": 82
+  },
+  "+ kg + confirm": {
+   "HR@10": 0.7229,
+   "NDCG@10": 0.4855,
+   "vs_B4": {
+    "HR@10_diff": 0.0069,
+    "HR@10_diff_ci95": [
+     -0.0005,
+     0.015
+    ],
+    "NDCG@10_diff": 0.0057,
+    "NDCG@10_diff_ci95": [
+     0.0006,
+     0.011
+    ]
+   },
+   "gained_vs_B4": 121,
+   "lost_vs_B4": 95
+  },
+  "clean = + kg + cf_over_kg + endpoints + confirm": {
+   "HR@10": 0.731,
+   "NDCG@10": 0.4915,
+   "vs_B4": {
+    "HR@10_diff": 0.015,
+    "HR@10_diff_ci95": [
+     0.0075,
+     0.0224
+    ],
+    "NDCG@10_diff": 0.0118,
+    "NDCG@10_diff_ci95": [
+     0.0067,
+     0.0167
+    ]
+   },
+   "gained_vs_B4": 131,
+   "lost_vs_B4": 75
+  },
+  "full = clean + popularity, genres, area": {
+   "HR@10": 0.7318,
+   "NDCG@10": 0.4946,
+   "vs_B4": {
+    "HR@10_diff": 0.0158,
+    "HR@10_diff_ci95": [
+     0.0077,
+     0.0238
+    ],
+    "NDCG@10_diff": 0.0149,
+    "NDCG@10_diff_ci95": [
+     0.0099,
+     0.02
+    ]
+   },
+   "gained_vs_B4": 140,
+   "lost_vs_B4": 81
+  }
+ },
+ "final_models": {
+  "clean": {
+   "features": [
+    "cf / max cf in question",
+    "ln(1 + cf)",
+    "cf rank",
+    "cf z-score in question",
+    "question: top-1 / top-2 cf",
+    "question: cf entropy",
+    "shown paths: 1 step: band membership",
+    "shown paths: 1 step: co-credit or collaboration",
+    "shown paths: 1 step: family or partner (too rare to measure)",
+    "shown paths: 2 steps: both band memberships",
+    "shown paths: 2 steps: both co-credits",
+    "shown paths: 2 steps: other links through an artist",
+    "shown paths: label: released on the same label",
+    "shown paths: label: contract or ownership (signed by, founded, ...)",
+    "kg score (sum of shown paths)",
+    "best path score",
+    "ln(1 + all paths found)",
+    "has a path",
+    "kg rank",
+    "kg score / max in question",
+    "question: candidates with a path",
+    "question: max kg score",
+    "ln(1 + artist edges)",
+    "ln(1 + label edges)",
+    "cf over KG: sum / max cf",
+    "cf over KG: max / max cf",
+    "cf over KG: neighbours played",
+    "endpoints: min 2024 listeners of start",
+    "endpoints: max ln(1 + user plays of start)",
+    "endpoints: any cold start",
+    "endpoints: distinct starts",
+    "confirm: max link / max cf",
+    "confirm: share of paths with a link"
+   ],
+   "rounds": 101,
+   "gain_share": {
+    "cf rank": 0.267,
+    "cf / max cf in question": 0.1456,
+    "question: top-1 / top-2 cf": 0.1115,
+    "cf z-score in question": 0.0739,
+    "kg score / max in question": 0.0475,
+    "endpoints: min 2024 listeners of start": 0.0366,
+    "cf over KG: neighbours played": 0.0361,
+    "ln(1 + label edges)": 0.0352,
+    "kg rank": 0.0292,
+    "confirm: max link / max cf": 0.0269,
+    "ln(1 + cf)": 0.0229,
+    "best path score": 0.0219,
+    "question: cf entropy": 0.0216,
+    "kg score (sum of shown paths)": 0.0196,
+    "endpoints: any cold start": 0.0178,
+    "endpoints: max ln(1 + user plays of start)": 0.0147,
+    "cf over KG: sum / max cf": 0.0132,
+    "ln(1 + artist edges)": 0.013,
+    "cf over KG: max / max cf": 0.0109,
+    "question: max kg score": 0.0096,
+    "question: candidates with a path": 0.0095,
+    "ln(1 + all paths found)": 0.0079,
+    "shown paths: label: released on the same label": 0.0023,
+    "shown paths: 2 steps: both co-credits": 0.0021,
+    "endpoints: distinct starts": 0.0011,
+    "confirm: share of paths with a link": 0.0008,
+    "shown paths: 2 steps: other links through an artist": 0.0006,
+    "shown paths: label: contract or ownership (signed by, founded, ...)": 0.0005,
+    "shown paths: 2 steps: both band memberships": 0.0005,
+    "shown paths: 1 step: band membership": 0.0,
+    "shown paths: 1 step: co-credit or collaboration": 0.0,
+    "shown paths: 1 step: family or partner (too rare to measure)": 0.0,
+    "has a path": 0.0
+   }
+  },
+  "full": {
+   "features": [
+    "cf / max cf in question",
+    "ln(1 + cf)",
+    "cf rank",
+    "cf z-score in question",
+    "question: top-1 / top-2 cf",
+    "question: cf entropy",
+    "shown paths: 1 step: band membership",
+    "shown paths: 1 step: co-credit or collaboration",
+    "shown paths: 1 step: family or partner (too rare to measure)",
+    "shown paths: 2 steps: both band memberships",
+    "shown paths: 2 steps: both co-credits",
+    "shown paths: 2 steps: other links through an artist",
+    "shown paths: label: released on the same label",
+    "shown paths: label: contract or ownership (signed by, founded, ...)",
+    "kg score (sum of shown paths)",
+    "best path score",
+    "ln(1 + all paths found)",
+    "has a path",
+    "kg rank",
+    "kg score / max in question",
+    "question: candidates with a path",
+    "question: max kg score",
+    "ln(1 + artist edges)",
+    "ln(1 + label edges)",
+    "cf over KG: sum / max cf",
+    "cf over KG: max / max cf",
+    "cf over KG: neighbours played",
+    "endpoints: min 2024 listeners of start",
+    "endpoints: max ln(1 + user plays of start)",
+    "endpoints: any cold start",
+    "endpoints: distinct starts",
+    "confirm: max link / max cf",
+    "confirm: share of paths with a link",
+    "2024 listeners",
+    "ln(1 + 2024 plays)",
+    "question: ln(1 + liked artists)",
+    "genre overlap (play-weighted, / profile)",
+    "genres matched",
+    "has genres",
+    "ln(1 + liked artists in the same area)",
+    "has area"
+   ],
+   "rounds": 104,
+   "gain_share": {
+    "cf rank": 0.2038,
+    "cf / max cf in question": 0.1783,
+    "question: top-1 / top-2 cf": 0.1025,
+    "cf z-score in question": 0.0864,
+    "kg score / max in question": 0.0408,
+    "genre overlap (play-weighted, / profile)": 0.0344,
+    "endpoints: min 2024 listeners of start": 0.0339,
+    "ln(1 + label edges)": 0.0325,
+    "cf over KG: neighbours played": 0.0305,
+    "confirm: max link / max cf": 0.0291,
+    "ln(1 + 2024 plays)": 0.0245,
+    "best path score": 0.0234,
+    "kg rank": 0.0205,
+    "question: cf entropy": 0.0181,
+    "kg score (sum of shown paths)": 0.0173,
+    "ln(1 + liked artists in the same area)": 0.0153,
+    "endpoints: any cold start": 0.0147,
+    "cf over KG: sum / max cf": 0.0127,
+    "endpoints: max ln(1 + user plays of start)": 0.0124,
+    "ln(1 + artist edges)": 0.0119,
+    "ln(1 + cf)": 0.0105,
+    "question: ln(1 + liked artists)": 0.0091,
+    "ln(1 + all paths found)": 0.0076,
+    "question: candidates with a path": 0.006,
+    "2024 listeners": 0.0058,
+    "question: max kg score": 0.0055,
+    "cf over KG: max / max cf": 0.0046,
+    "genres matched": 0.004,
+    "shown paths: label: released on the same label": 0.0021,
+    "shown paths: 2 steps: both band memberships": 0.0009,
+    "has genres": 0.0007,
+    "endpoints: distinct starts": 0.0004,
+    "shown paths: 1 step: band membership": 0.0,
+    "shown paths: 1 step: co-credit or collaboration": 0.0,
+    "shown paths: 1 step: family or partner (too rare to measure)": 0.0,
+    "shown paths: 2 steps: both co-credits": 0.0,
+    "shown paths: 2 steps: other links through an artist": 0.0,
+    "shown paths: label: contract or ownership (signed by, founded, ...)": 0.0,
+    "has a path": 0.0,
+    "confirm: share of paths with a link": 0.0,
+    "has area": 0.0
+   }
+  }
+ }
+}
