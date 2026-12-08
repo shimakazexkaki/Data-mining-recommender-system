@@ -1009,6 +1009,7 @@ validation 的數字：KG-only、B4 是直接評分（設定也在 validation �
 | `diagnose_picks.py` | 分析每個方法選了什麼樣的候選（有沒有路徑、位置偏好、依答案有無路徑切開的 HR@10）。會讀解答，只用來分析 | 預測檔＋解答 → `reports/diagnose_picks_<split>.md` |
 | `diagnose_match.py` | 拿別的方法的排名和 KG match 比：換掉前 10 名的代價、從第 11–30 名選的人比隨機準幾倍、兩個排名合起來有沒有進步。會讀 validation 解答，只用來分析 | 預測檔、`data/processed/kg_match_val.parquet`、validation 解答 → `reports/diagnose_match_val.md` |
 | `eval_subset.py` | 只評有預測的題目（給 `--limit` 的子集用），`--compare` 做 paired bootstrap | 預測檔＋解答 → `reports/eval_subset_*.json` |
+| `paper/`（資料夾） | 報告裡分析數字的來源：切片和信賴區間、證據文字稽核、敏感度檢查、test 之後的分析、計時。只描述已凍結的方法，會讀解答（test 也讀，12/09 團隊同意）。說明在 `scripts/paper/README.md` | 預測檔、解答、`data/processed/kg_match_*` → `reports/paper/` |
 | `check_tokens.py` | 用 Llama 的 tokenizer 重組 val-00533 的 B1 prompt，印出模型實際讀到的文字，並核對 token 數和伺服器回報的一樣。要在有 `transformers` 和 `HF_TOKEN` 的 server 上跑 | → 印在畫面上 |
 
 ### 建資料用的（已經跑完，不需要再跑）
@@ -1172,6 +1173,7 @@ HW3/
 | `kg07_edge_strength_val.json` | 每種路徑的強度 | `kg07_edge_strength` |
 | `llm_run_<name>_<split>.json` | LLM 方法一次執行的 token 數、延遲、格式問題、設定 | `llm_rank` |
 | `eval_subset_<name>_<split>[_vs_<other>].json` | 子集的 HR@10、NDCG@10，和另一個方法的 paired bootstrap 差距 | `eval_subset` |
+| `paper/` | 報告用到的分析結果（切片、稽核、敏感度、test 之後的分析、計時） | `scripts/paper/` |
 
 ### `outputs/predictions/`
 | 檔案 | 內容 | 由誰產生 |
