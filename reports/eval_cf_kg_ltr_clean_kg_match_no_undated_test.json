@@ -1,0 +1,12 @@
+{
+ "method": "cf_kg_ltr_clean_kg_match_no_undated",
+ "split": "test",
+ "questions": 3656,
+ "missing_predictions": 0,
+ "HR@10": 0.6811,
+ "HR@10_ci95": 0.0151,
+ "NDCG@10": 0.4383,
+ "unknown_qid": 0,
+ "not_a_candidate": 0,
+ "duplicate_items": 0
+}

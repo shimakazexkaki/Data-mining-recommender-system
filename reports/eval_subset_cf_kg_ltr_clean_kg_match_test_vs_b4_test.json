@@ -1,0 +1,32 @@
+{
+ "method": "cf_kg_ltr_clean_kg_match",
+ "split": "test",
+ "questions_scored": 3656,
+ "questions_in_split": 3656,
+ "HR@10": 0.6947,
+ "HR@10_ci95": 0.0149,
+ "NDCG@10": 0.4498,
+ "unknown_qid": 0,
+ "not_a_candidate": 0,
+ "duplicate_items": 0,
+ "compare": {
+  "other": "outputs/predictions/b4_test.jsonl",
+  "common_questions": 3656,
+  "HR@10_this": 0.6947,
+  "HR@10_other": 0.6559,
+  "HR@10_diff": 0.0388,
+  "HR@10_diff_ci95": [
+   0.0287,
+   0.0492
+  ],
+  "NDCG@10_this": 0.4498,
+  "NDCG@10_other": 0.4178,
+  "NDCG@10_diff": 0.032,
+  "NDCG@10_diff_ci95": [
+   0.0253,
+   0.0385
+  ],
+  "this_hits_other_misses": 266,
+  "other_hits_this_misses": 124
+ }
+}
