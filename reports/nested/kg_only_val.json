@@ -1,0 +1,78 @@
+{
+ "current": [
+  50,
+  500,
+  "hand-set",
+  3
+ ],
+ "picks": {
+  "0": [
+   50,
+   200,
+   "hand-set",
+   5
+  ],
+  "1": [
+   50,
+   500,
+   "uniform",
+   2
+  ],
+  "2": [
+   50,
+   200,
+   "hand-set",
+   3
+  ],
+  "3": [
+   50,
+   500,
+   "hand-set",
+   3
+  ],
+  "4": [
+   50,
+   500,
+   "uniform",
+   2
+  ]
+ },
+ "all_pick": [
+  50,
+  500,
+  "hand-set",
+  3
+ ],
+ "nested": {
+  "HR@10": 0.3396,
+  "NDCG@10": 0.2159
+ },
+ "current_same_questions": {
+  "HR@10": 0.346,
+  "NDCG@10": 0.22
+ },
+ "nested_minus_current": {
+  "HR@10_diff": -0.0064,
+  "HR@10_diff_ci95": [
+   -0.0118,
+   -0.0013
+  ],
+  "NDCG@10_diff": -0.0041,
+  "NDCG@10_diff_ci95": [
+   -0.0067,
+   -0.0017
+  ]
+ },
+ "paths": [
+  1190083,
+  102676
+ ],
+ "environment": {
+  "python": "3.10.7",
+  "platform": "Windows-10-10.0.26100-SP0",
+  "lightgbm": "4.7.0",
+  "numpy": "2.2.6",
+  "folds": "kg_match.fold_of",
+  "seconds": 10
+ }
+}

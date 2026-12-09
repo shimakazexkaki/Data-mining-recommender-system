@@ -24,6 +24,9 @@ data/processed/kg_match*.parquet
 # obsolete, replaced by data/interim/kg_degree.parquet
 data/interim/kg_degree_interim.parquet
 
+# nested CV: --quick test runs only (README 3.6)
+reports/nested/quick/
+
 # OS / editor
 .DS_Store
 Thumbs.db
