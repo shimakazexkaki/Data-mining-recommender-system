@@ -1,0 +1,32 @@
+{
+ "method": "match_kgorder_top30_anchor_Llama-3.1-8B-Instruct-fp16",
+ "split": "val",
+ "questions_scored": 3743,
+ "questions_in_split": 3743,
+ "HR@10": 0.5565,
+ "HR@10_ci95": 0.0159,
+ "NDCG@10": 0.3659,
+ "unknown_qid": 0,
+ "not_a_candidate": 0,
+ "duplicate_items": 0,
+ "compare": {
+  "other": "outputs/predictions/kg_match_val.jsonl",
+  "common_questions": 3743,
+  "HR@10_this": 0.5565,
+  "HR@10_other": 0.588,
+  "HR@10_diff": -0.0315,
+  "HR@10_diff_ci95": [
+   -0.0417,
+   -0.0214
+  ],
+  "NDCG@10_this": 0.3659,
+  "NDCG@10_other": 0.3813,
+  "NDCG@10_diff": -0.0153,
+  "NDCG@10_diff_ci95": [
+   -0.0198,
+   -0.0109
+  ],
+  "this_hits_other_misses": 142,
+  "other_hits_this_misses": 260
+ }
+}

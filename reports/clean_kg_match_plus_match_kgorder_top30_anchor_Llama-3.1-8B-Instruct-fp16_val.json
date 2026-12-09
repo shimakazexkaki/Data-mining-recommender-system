@@ -1,0 +1,75 @@
+{
+ "name": "clean_kg_match_plus_match_kgorder_top30_anchor_Llama-3.1-8B-Instruct-fp16",
+ "features": "clean_kg_match",
+ "llm": "match_kgorder_top30_anchor_Llama-3.1-8B-Instruct-fp16",
+ "questions": 3743,
+ "questions_in_split": 3743,
+ "weights": {
+  "a": 0.678791,
+  "b": 0.363279,
+  "c": 0.366574
+ },
+ "fold_weights": [
+  [
+   0.6718,
+   0.3864,
+   0.3415
+  ],
+  [
+   0.6806,
+   0.4081,
+   0.2885
+  ],
+  [
+   0.687,
+   0.3568,
+   0.3732
+  ],
+  [
+   0.6783,
+   0.3587,
+   0.3822
+  ],
+  [
+   0.6766,
+   0.3044,
+   0.4482
+  ]
+ ],
+ "cv": {
+  "HR@10": 0.7392,
+  "NDCG@10": 0.499,
+  "ranker_HR@10": 0.7457,
+  "ranker_NDCG@10": 0.5033,
+  "vs_ranker": {
+   "HR@10_diff": -0.0064,
+   "HR@10_diff_ci95": [
+    -0.0136,
+    0.0008
+   ],
+   "NDCG@10_diff": -0.0042,
+   "NDCG@10_diff_ci95": [
+    -0.0089,
+    0.0003
+   ]
+  },
+  "gained_vs_ranker": 88,
+  "lost_vs_ranker": 112
+ },
+ "llm_alone": {
+  "HR@10": 0.5565,
+  "NDCG@10": 0.3659,
+  "vs_ranker": {
+   "HR@10_diff": -0.1892,
+   "HR@10_diff_ci95": [
+    -0.2049,
+    -0.1734
+   ],
+   "NDCG@10_diff": -0.1373,
+   "NDCG@10_diff_ci95": [
+    -0.1489,
+    -0.1259
+   ]
+  }
+ }
+}

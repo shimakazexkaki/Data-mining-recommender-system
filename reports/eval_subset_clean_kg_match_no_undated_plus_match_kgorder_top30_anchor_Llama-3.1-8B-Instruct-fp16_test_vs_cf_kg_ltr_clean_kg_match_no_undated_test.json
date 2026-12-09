@@ -1,0 +1,32 @@
+{
+ "method": "clean_kg_match_no_undated_plus_match_kgorder_top30_anchor_Llama-3.1-8B-Instruct-fp16",
+ "split": "test",
+ "questions_scored": 3656,
+ "questions_in_split": 3656,
+ "HR@10": 0.6835,
+ "HR@10_ci95": 0.0151,
+ "NDCG@10": 0.4429,
+ "unknown_qid": 0,
+ "not_a_candidate": 0,
+ "duplicate_items": 0,
+ "compare": {
+  "other": "outputs/predictions/cf_kg_ltr_clean_kg_match_no_undated_test.jsonl",
+  "common_questions": 3656,
+  "HR@10_this": 0.6835,
+  "HR@10_other": 0.6811,
+  "HR@10_diff": 0.0025,
+  "HR@10_diff_ci95": [
+   -0.0068,
+   0.0118
+  ],
+  "NDCG@10_this": 0.4429,
+  "NDCG@10_other": 0.4383,
+  "NDCG@10_diff": 0.0046,
+  "NDCG@10_diff_ci95": [
+   -0.0006,
+   0.0099
+  ],
+  "this_hits_other_misses": 154,
+  "other_hits_this_misses": 145
+ }
+}

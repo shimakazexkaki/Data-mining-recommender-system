@@ -31,3 +31,6 @@ desktop.ini
 .vscode/
 .idea/
 *.log
+
+# all-candidate scores of the CF + KG ranker, rebuilt with scripts/cf_kg_ltr_scores.py (README 3.5, step 5)
+outputs/scores/
