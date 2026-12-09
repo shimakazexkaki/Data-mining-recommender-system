@@ -233,8 +233,24 @@ def rank(q, score):
     return [c for _, c in sorted(zip(-np.asarray(score), q["candidates"]), key=lambda t: (t[0], hy.tie(t[1], q["qid"])))]
 
 
-def main():
+def load_model(R, features):
+    """the committed final model of a feature set, refused when it no longer matches the feature code"""
     import lightgbm as lgb
+    path = f"{R}/reports/cf_kg_ltr_{features}_model.txt"
+    if not os.path.exists(path):
+        sys.exit(f"{path} is missing: run python scripts/cf_kg_ltr_tune.py first")
+    tuning = json.load(open(f"{R}/reports/cf_kg_ltr_tuning_val.json", encoding="utf-8"))
+    if tuning["final_models"][features]["features"] != columns(features)[1]:
+        sys.exit(f"{path} was trained with other features: rerun python scripts/cf_kg_ltr_tune.py")
+    if "kg_match" in FEATURE_SETS[features] and tuning["settings"].get("kg_match_code") != kg_match_code():
+        sys.exit(f"{path} was trained with other kg_match features: the kg_match.py code or constants behind them "
+                 "changed since (comments count). Restore the version it was trained with (git log -p -- scripts/kg_match.py), "
+                 "or, before any test run, retrain with python scripts/cf_kg_ltr_tune.py . --ablation (README 3.5, step 4)")
+    with open(path, encoding="utf-8") as f:   # text mode turns Windows line endings (git checkout) back into \n;
+        return lgb.Booster(model_str=f.read())  # LightGBM's own file reader fails on \r\n
+
+
+def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", default=".")
     ap.add_argument("--split", required=True, choices=["val", "test"])
@@ -245,19 +261,8 @@ def main():
     if args.limit and not args.name:
         ap.error("--limit writes only some of the questions: give that file its own --name")
     R, t0 = args.root, time.time()
-    path = f"{R}/reports/cf_kg_ltr_{args.features}_model.txt"
-    if not os.path.exists(path):
-        sys.exit(f"{path} is missing: run python scripts/cf_kg_ltr_tune.py first")
-    tuning = json.load(open(f"{R}/reports/cf_kg_ltr_tuning_val.json", encoding="utf-8"))
-    cols, names = columns(args.features)
-    if tuning["final_models"][args.features]["features"] != names:
-        sys.exit(f"{path} was trained with other features: rerun python scripts/cf_kg_ltr_tune.py")
-    if "kg_match" in FEATURE_SETS[args.features] and tuning["settings"].get("kg_match_code") != kg_match_code():
-        sys.exit(f"{path} was trained with other kg_match features: the kg_match.py code or constants behind them "
-                 "changed since (comments count). Restore the version it was trained with (git log -p -- scripts/kg_match.py), "
-                 "or, before any test run, retrain with python scripts/cf_kg_ltr_tune.py . --ablation (README 3.5, step 4)")
-    with open(path, encoding="utf-8") as f:   # text mode turns Windows line endings (git checkout) back into \n;
-        model = lgb.Booster(model_str=f.read())  # LightGBM's own file reader fails on \r\n
+    model = load_model(R, args.features)
+    cols, _ = columns(args.features)
     qs = rd.select_questions(rd.load_questions(R, args.split), args.limit)
     ctx = Context(R, args.split, qs)
     name = args.name or f"cf_kg_ltr_{args.features}"

@@ -1,0 +1,16 @@
+{
+ "commit": "4d30cb62476ae27b446ec5c348499ab7cec0b7c4",
+ "model": "meta-llama/Llama-3.1-8B-Instruct",
+ "served_name": "Llama-3.1-8B-Instruct-fp16",
+ "dtype": "float16",
+ "tensor_parallel": 2,
+ "vllm": "0.35.0",
+ "torch": "2.14.0+cu130",
+ "transformers": "5.20.2",
+ "gpus": [
+  "Tesla T4",
+  "Tesla T4"
+ ],
+ "kg_match_val_equals_committed": true,
+ "hours": 9.33
+}
