@@ -25,7 +25,7 @@ log2(1 + plays), as KG-only) that have a vector:
   wmean     -(weighted mean of || c - l ||_1)
   A candidate with no kept edge has no vector and gets -inf (last; ties by md5(candidate || qid) as kg_only_rank.py).
   A user with no liked artist in the KG gets -inf for every candidate.
-Output: work/transe/<split>_d<dim>_m<margin>/scores_ep<NNN>.npz with qids and, per scoring, a questions x 100 array
+Output: work/transe/<split>_d<dim>_m<margin>[_s<seed> if the seed is not 2026]/scores_ep<NNN>.npz with qids and, per scoring, a questions x 100 array
 (candidates in file order), and meta.json (settings, sizes, coverage, loss per epoch, seconds). A run whose meta.json
 says complete is skipped, so --grid can be started again after a stop.
 GPU runs are not bit-for-bit repeatable: the sparse gradient sums use atomic adds.
@@ -35,6 +35,7 @@ usage (from the repository root):
   python scripts/transe_train.py --split val --dim 128 --margin 1
   python scripts/transe_train.py --split val --grid --quick    # 2 epochs on 5% of the triples, 200 questions: only
                                                                # to check that it runs (writes work/transe_quick/)
+  test (scripts/run_transe_test.sh): --split test with the final setting, --epochs E --eval-every E, --seed S
 """
 import argparse
 import json
@@ -168,7 +169,7 @@ def score_all(E, cands, lk, lw, dev):
 def train_one(split, dim, margin, args, graph, questions, dev):
     ids, n_art, rel_names, triples, tail_label = graph
     qids, cands, lk, lw, n_liked = questions
-    name = f"{split}_d{dim}_m{margin:g}"
+    name = f"{split}_d{dim}_m{margin:g}" + ("" if args.seed == 2026 else f"_s{args.seed}")
     out = os.path.join(ROOT, "work", "transe_quick" if args.quick else "transe", name)
     os.makedirs(out, exist_ok=True)
     meta_path = os.path.join(out, "meta.json")

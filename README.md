@@ -1103,6 +1103,61 @@ python -X utf8 scripts/nested/n7_hybrid.py              # 7：約 1 分鐘
 
 每支程式都有 `--quick`：只跑很小的網格，用來確認程式能跑完，結果寫到 `reports/nested/quick/`（不進 git），不能當結果用。中途停掉再跑一次，已經訓練好的設定會從快取接著用；改了程式要先刪 `work/nested_cache/`。
 
+### 3.7 KG match time-valid 版的 test（實驗 17，**草稿：組內同意並 commit 這一節以後才算登記**）
+
+**為什麼**：12/09 起 CF＋KG 的主結果是 time-valid 版（只用有時間戳記的特徵）。報告裡 KG match 自己的結果（validation 0.588、test 0.552、比 KG-only 多 0.213）還用到沒有時間戳記的 genres、地區、年代、類型（已知問題 5），所以 KG match 也換成 time-valid 版，原本的 KG match 改當敏感度分析。這個決定在看到 time-valid KG match 的 test 結果以前做出。
+
+**方法**：`scripts/kg_match_dated.py`。只用 KG match 裡有時間戳記的 6 個特徵：3 個連結（KG 依 split 截止）和 3 個名字的文字。特徵程式就是 `kg_match.py`（不改它）。特徵常數和 LightGBM 設定、樹的數目，用第 5 項巢狀交叉驗證在全部 validation 上選到的（`reports/nested/kg_match_dated_val.json` 的 `all_pick_setting` 和 `all_pick`）。validation 用 5 個 fold 模型 out-of-fold 排名；test 用全部 validation 訓練的一個模型，只排一次。證據文字只寫連結（`kg_match.links_text`），不寫候選自己和周圍的屬性。
+
+**判準**（test，跑之前寫好，之後不改）：time-valid KG match 減 KG-only 的 HR@10，配對 bootstrap（`eval_subset.py`，2,000 次、種子 2026）的 95% 信賴區間整個大於 0，就說「time-valid KG match 勝過 KG-only」。另外照實報告、不當判準的：和 B4、和原本 KG match 的差距，以及 NDCG@10。
+
+**步驟**（第 5 項跑完以後）：
+
+```bash
+python -X utf8 scripts/kg_match_dated.py --split val                  # 5 個 fold 模型，validation out-of-fold
+python -X utf8 scripts/06_evaluate.py . val outputs/predictions/kg_match_dated_val.jsonl kg_match_dated
+# 組內同意、commit 這一節以後：
+python -X utf8 scripts/kg_match_dated.py --split test --registered    # 只跑一次；已經有 test 預測檔就拒絕
+python -X utf8 scripts/06_evaluate.py . test outputs/predictions/kg_match_dated_test.jsonl kg_match_dated
+python -X utf8 scripts/eval_subset.py . test outputs/predictions/kg_match_dated_test.jsonl kg_match_dated --compare outputs/predictions/kg_only_test.jsonl
+python -X utf8 scripts/eval_subset.py . test outputs/predictions/kg_match_dated_test.jsonl kg_match_dated --compare outputs/predictions/b4_test.jsonl
+python -X utf8 scripts/eval_subset.py . test outputs/predictions/kg_match_dated_test.jsonl kg_match_dated --compare outputs/predictions/kg_match_test.jsonl
+```
+
+`--check` 是不寫任何檔案的小試跑（600 題 validation 訓練、100 題 test 排名，不讀 test 解答），只用來確認程式能跑。
+
+### 3.8 6 個種子的 test（實驗 18，**草稿：組內同意並 commit 這一節以後才算登記**）
+
+**為什麼**：12/08 的評審（R3）指出每個方法只有一次結果。這裡把每個要訓練的方法（TransE 除外，它另外處理）在 test 上各用 6 個種子重訓、評分，看結論會不會因為訓練的隨機性改變。
+
+**種子**：2026、1、2、3、4、5，和實驗 12 在 validation 上換分組方式的 6 次一樣。
+
+**主結果不變**：每個方法在報告主表裡的數字，仍是已登記的種子 2026（已 commit 的 test 預測檔；time-valid KG match 是 3.7 節那一次）。種子 1–5 只當穩健性分析，不拿來換主結果。
+
+**換什麼**：訓練裡所有隨機的地方一起換：LightGBM 的 `seed`（bagging、feature fraction 的種子由它決定）；CF＋KG 另外換挑 20% early stopping 題目的洗牌種子。其他全部照凍結的方法：同樣的特徵、設定、樹的數目（KG match 500 棵；time-valid KG match 用第 5 項選到的）、同樣用全部 3,743 題 validation 訓練。
+
+| 方法 | 種子 1–5 怎麼訓練 | 種子 2026 |
+|---|---|---|
+| KG match | `kg_match_tune.py` 的最終模型 | `kg_match_test.jsonl` |
+| KG match time-valid | `kg_match_dated.py --split test` | `kg_match_dated_test.jsonl`（3.7 節） |
+| CF＋KG 四個版本 | `cf_kg_ltr_tune.py` 的最終模型 | `cf_kg_ltr_<版本>_test.jsonl` |
+| Random | md5（候選＋qid＋"random"＋種子） | `random_test.jsonl` |
+
+MostPop、KG-only、B4 沒有隨機的部分，只有一個結果，比較時直接用。
+
+**要報告的比較**（`eval_subset.py` 的配對 bootstrap，2,000 次、種子 2026；兩邊都有種子時，同一個種子對同一個種子）：KG match 對 KG-only、time-valid KG match 對 KG-only、CF＋KG 四個版本各對 B4、time-valid CF＋KG 對 clean、clean_kg_match 對 time-valid CF＋KG。每一個比較報 6 個差距、平均 ± 標準差、最小到最大，以及「6 個裡有幾個信賴區間整個大於 0」。
+
+**檢查**：程式也會用種子 2026 重訓一次（不拿來用），和已 commit 的預測比。在訓練原本模型的那台電腦上，前十名應該完全一樣。
+
+**步驟**（3.7 節的 test 跑完以後；組內同意、commit 這一節以後）：
+
+```bash
+python -X utf8 scripts/seeds_test.py --check         # 試跑：600 題訓練、100 題 test，不寫檔、不讀 test 解答
+python -X utf8 scripts/seeds_test.py --registered    # 正式跑，約 15–30 分鐘 → reports/seeds_test.md／.json、outputs/predictions/seeds/
+```
+
+**一次跑完 3.6–3.8**：`python -X utf8 scripts/run_remaining.py`。它依序跑巢狀交叉驗證、time-valid KG match 的 validation、多種子的試跑；3.7、3.8 兩節 commit（標題拿掉「草稿」）、`kg_match_dated.py` 和 `seeds_test.py` 也 commit 以後，才會往下跑 test。已經有結果的步驟會跳過，所以 commit 完再執行同一行就會接著跑。`--dry-run` 只列出每一步的狀態。
+
 ## 4. 工具一覽（`scripts/`）
 
 ### 會用到的
