@@ -1051,6 +1051,114 @@ validation 欄：`match` 是全部 3,743 題直接評分；CF＋KG＋LLM 是 5-f
    - **檔名**：`HW3_<TeamID>_report.pdf`、`HW3_<TeamID>_presentation.pptx`（或 `.pdf`）、`HW3_<TeamID>.zip`。檔名錯了扣 5 分。
    - **簡報**：12/15（二），8 分鐘。
 
+### 3.6 巢狀 5-fold 交叉驗證（實驗 16，12/09 跑之前登記）
+
+**為什麼**：12/08 的評審（R3）指出，B4 的設定和 hub 門檻是在全部 validation 上選的，之後又在同一份 validation 上訓練、做交叉驗證，所以 validation 的數字偏樂觀。這裡把每一個「看過 validation 答案才決定」的設定都放進巢狀交叉驗證：每題的分數，都來自一個沒有看過這題答案的「選設定＋訓練」流程。
+
+**共同規則**（下面每一項都一樣，跑之前寫好，看到結果以後不改）：
+
+- **只讀 validation，不讀 test。** 已 commit 的模型、預測檔和設定都不改。全部 validation 上重新選出來的設定如果和現在不同，照實寫進報告，凍結的方法和 test 數字不動。
+- **fold**：全部用 `kg_match.fold_of`（qid 的 md5 除以 5 的餘數），每一項都是同一組 5 個 fold，配對比較才是在同一批題目上。原本 `cf_kg_ltr_tune.py` 的交叉驗證用的是 `random.Random(2026)` 洗牌的 fold，所以這裡會用新的 fold 重算一次「現在的設定」，和巢狀的結果放在同一張表比。
+- **外層**：每個 fold k，只看另外 4 個 fold 選設定，再到 fold k 評分。5 個 fold 的分數合起來就是巢狀的 out-of-fold 成績。
+- **內層**：規則式的方法（B4、hub 門檻、KG-only、公式混合）不需要訓練，每題的分數直接算一次，選設定時只取另外 4 個 fold 的題目。要訓練的方法（KG match、CF＋KG）在內層用「留出兩個 fold」的模型：外層 k、內層 j 的分數，來自只用另外 3 個 fold 訓練的模型。每一對 {k, j} 只訓練一次（10 個模型），外層 k 和外層 j 共用。
+- **同分**：照原本程式的規則；還是同分時，選現在的設定，再來是網格裡較前面的。
+- **報告**：每一項寫出每個 fold 選到的設定、巢狀的 HR@10／NDCG@10、現在的設定在同一組 fold 上的成績、兩者的配對差距（paired bootstrap 2,000 次、種子 2026），以及「全部 validation 上重新選」會選到什麼。
+- **最終設定用 5-fold 選**（12/09 補寫法，規則不變）：每一項都列出每組設定的 5-fold 成績，包括 5 折題目合起來的平均，和每折平均的平均 ± 標準差。最終設定是「合起來的平均」最好的那一組，同分照上面的規則。不需要訓練的方法（B4、hub 門檻、KG-only、公式混合），合起來的 5-fold 成績就等於全部 validation 的成績；要訓練的方法（KG match、CF＋KG）用 out-of-fold 的成績。巢狀的外層只用來評分，不用來選最終設定。
+- **上游的設定也巢狀**（12/09 補）：CF＋KG 的特徵用到 B4、hub 門檻、KG-only 的路徑設定和 KG match 的常數。第 6 項的外層 fold k，用第 1–5 項在同一個 fold k（同樣只看另外 4 個 fold）選到的設定重建那一折的特徵：路徑用 `kg04` 的同一個查詢重找（`n2_kg_only.kept_paths`），KG match 的常數 `clean_kg_match` 用第 4 項、`clean_kg_match_no_undated` 用第 5 項的選擇，clean 和 full 用不到。用現在的設定重建出來的路徑和特徵，必須和 `data/inputs/kg_paths_val.parquet`、`cf_kg_ltr_rank.Context` 算的完全一樣（每次都檢查）。`--fixed-upstream` 可以改回全部用現在的上游設定，當對照。
+- **平台**：lightgbm 版本和作業系統寫在每份 json 裡。Windows 和 Linux 會長出不同的樹（實驗 12），比較只在同一台機器跑出來的數字之間做。
+
+**網格**（* 是現在的值）：
+
+| # | 方法 | 候選 | 選的標準（同原本的程式） |
+|---|---|---|---|
+| 1 | B4 | `b4_tune_on_validation.py` 的 62 組：itemknn {binary, log} × α {0, 0.5, 1, 1.5*, 2} × β {0, 0.5, 1, 1.5, 2*}，userknn {binary, log} × k {20, 50, 100, 200, 500, 全部} | HR@10，再比 NDCG@10 |
+| 2 | hub 門檻 | `kg06` 的 15 組：歌手鄰居上限 {50*, 100, 300} × 廠牌大小上限 {50, 100, 200, 500*, 2000}；KG-only 照現在的算法（人工權重、每位候選最多 3 條路徑） | NDCG@10，同分選較小的廠牌上限、再選較小的歌手上限 |
+| 3 | KG-only | 用那一折選到的 hub 門檻；每位候選留的路徑數 {1, 2, 3*, 5, 10, 全部} × 關係權重 {人工*, 全部一樣, 全部一樣但廠牌路徑 0.6}，共 18 組 | NDCG@10 |
+| 4 | KG match（16 個特徵） | 一次只改一個，其他固定在現在的值：`NICHE` {0, 0.25, 0.5*, 1}、`KAPPA` {0.5, 1*, 2}、`LABEL_SIZE` 上限 {200, 500*, 2000}、`num_leaves` {7, 15*, 31}、`min_data_in_leaf` {50, 200*, 500}、`lambdarank_truncation_level` {10, 20*, 50}，共 14 組；樹的數量照原本從 {50, 100, …, 1000} 一起選 | NDCG@10，同分選較少的樹 |
+| 5 | KG match time-valid（新） | 同第 4 項，只用有時間戳記的 6 個特徵：3 個連結和 3 個名字文字（`script_own`、`script_nb`、`script_lab`） | 同第 4 項 |
+| 6 | CF＋KG 排序模型：clean、full、clean_kg_match、clean_kg_match_no_undated | 一次只改一個：`INIT_SCALE` {0（不從 B4 出發）, 2*, 8}、`num_leaves` {7, 15*, 31}、`min_data_in_leaf` {50, 200*, 500}、`lambdarank_truncation_level` {10, 20*, 50}，共 9 組；early stopping 照舊在訓練資料裡切 20% | NDCG@10 |
+| 7 | 公式混合（實驗 10） | 原本的網格：fusion λ {0, 0.02*, 0.05, 0.1, 0.2, 0.3, 0.5, 1}、rrf w {0, 0.1*, 0.2, 0.3, 0.5, 1}、slots {0*, 1, 2, 3}；邏輯迴歸在另外 4 個 fold 上訓練 | HR@10，再比 NDCG@10 |
+
+**沒辦法放進巢狀的**：KG match 的特徵怎麼設計、CF＋KG 有哪些特徵組、LightGBM 沒列在網格裡的參數（learning rate 0.03、feature／bagging fraction 0.8、lambda_l2 1），都是看過全部 validation 才定的。報告要寫明。
+
+**指令**（在 repo 根目錄，Windows 用 `python -X utf8`）。結果寫到 `reports/nested/`，中間結果快取在 `work/nested_cache/`（不在 git 裡）。一次跑完用 `run_all.py`，它依序跑下面每一步、把輸出存到 `work/nested_logs/`，最後印出總表：
+
+```bash
+python -X utf8 scripts/nested/run_all.py                               # 全部
+python -X utf8 scripts/nested/run_all.py --steps b4 kg_only hybrid     # 只跑快的三步（1、2、3、7）
+python -X utf8 scripts/nested/run_all.py --quick                       # 很小的網格，只確認程式能跑完
+```
+
+也可以一支一支跑：
+
+```bash
+python -X utf8 scripts/nested/n1_b4.py                  # 1：約 2–3 分鐘
+python -X utf8 scripts/nested/n2_kg_only.py             # 2、3：約 5 分鐘（第一次要找路徑）
+python -X utf8 scripts/nested/n4_kg_match.py            # 4：16 個特徵，約 1–2 小時（14 組 × 15 個模型）
+python -X utf8 scripts/nested/n4_kg_match.py --dated    # 5：time-valid 的 6 個特徵，約 1 小時
+python -X utf8 scripts/nested/n6_cf_kg.py               # 6：四個版本，約 2–3 小時；--versions 可以只跑其中幾個
+                                                        #    要在 1–5 之後跑：它讀那些結果，依每一折的上游設定重建特徵
+python -X utf8 scripts/nested/n7_hybrid.py              # 7：約 1 分鐘
+python -X utf8 scripts/nested/n9_rankers.py             # 補充（12/10）：同樣的 CF＋KG 特徵換成 binary LightGBM、logistic regression，和 LambdaRank 比（5-fold，validation），約 5 分鐘
+```
+
+每支程式都有 `--quick`：只跑很小的網格，用來確認程式能跑完，結果寫到 `reports/nested/quick/`（不進 git），不能當結果用。中途停掉再跑一次，已經訓練好的設定會從快取接著用；改了程式要先刪 `work/nested_cache/`。
+
+### 3.7 KG match time-valid 版的 test（實驗 17，12/10 組內同意後登記，test 跑之前）
+
+**為什麼**：12/09 起 CF＋KG 的主結果是 time-valid 版（只用有時間戳記的特徵）。報告裡 KG match 自己的結果（validation 0.588、test 0.552、比 KG-only 多 0.213）還用到沒有時間戳記的 genres、地區、年代、類型（已知問題 5），所以 KG match 也換成 time-valid 版，原本的 KG match 改當敏感度分析。這個決定在看到 time-valid KG match 的 test 結果以前做出。
+
+**方法**：`scripts/kg_match_dated.py`。只用 KG match 裡有時間戳記的 6 個特徵：3 個連結（KG 依 split 截止）和 3 個名字的文字。特徵程式就是 `kg_match.py`（不改它）。特徵常數和 LightGBM 設定、樹的數目，用第 5 項巢狀交叉驗證在全部 validation 上選到的（`reports/nested/kg_match_dated_val.json` 的 `all_pick_setting` 和 `all_pick`）。validation 用 5 個 fold 模型 out-of-fold 排名；test 用全部 validation 訓練的一個模型，只排一次。證據文字只寫連結（`kg_match.links_text`），不寫候選自己和周圍的屬性。
+
+**判準**（test，跑之前寫好，之後不改）：time-valid KG match 減 KG-only 的 HR@10，配對 bootstrap（`eval_subset.py`，2,000 次、種子 2026）的 95% 信賴區間整個大於 0，就說「time-valid KG match 勝過 KG-only」。另外照實報告、不當判準的：和 B4、和原本 KG match 的差距，以及 NDCG@10。
+
+**步驟**（第 5 項跑完以後）：
+
+```bash
+python -X utf8 scripts/kg_match_dated.py --split val                  # 5 個 fold 模型，validation out-of-fold
+python -X utf8 scripts/06_evaluate.py . val outputs/predictions/kg_match_dated_val.jsonl kg_match_dated
+# 以下是 test，只跑一次：
+python -X utf8 scripts/kg_match_dated.py --split test --registered    # 只跑一次；已經有 test 預測檔就拒絕
+python -X utf8 scripts/06_evaluate.py . test outputs/predictions/kg_match_dated_test.jsonl kg_match_dated
+python -X utf8 scripts/eval_subset.py . test outputs/predictions/kg_match_dated_test.jsonl kg_match_dated --compare outputs/predictions/kg_only_test.jsonl
+python -X utf8 scripts/eval_subset.py . test outputs/predictions/kg_match_dated_test.jsonl kg_match_dated --compare outputs/predictions/b4_test.jsonl
+python -X utf8 scripts/eval_subset.py . test outputs/predictions/kg_match_dated_test.jsonl kg_match_dated --compare outputs/predictions/kg_match_test.jsonl
+```
+
+`--check` 是不寫任何檔案的小試跑（600 題 validation 訓練、100 題 test 排名，不讀 test 解答），只用來確認程式能跑。
+
+### 3.8 6 個種子的 test（實驗 18，12/10 組內同意後登記，test 跑之前）
+
+**為什麼**：12/08 的評審（R3）指出每個方法只有一次結果。這裡把每個要訓練的方法（TransE 除外，它另外處理）在 test 上各用 6 個種子重訓、評分，看結論會不會因為訓練的隨機性改變。
+
+**種子**：2026、1、2、3、4、5，和實驗 12 在 validation 上換分組方式的 6 次一樣。
+
+**主結果不變**：每個方法在報告主表裡的數字，仍是已登記的種子 2026（已 commit 的 test 預測檔；time-valid KG match 是 3.7 節那一次）。種子 1–5 只當穩健性分析，不拿來換主結果。
+
+**換什麼**：訓練裡所有隨機的地方一起換：LightGBM 的 `seed`（bagging、feature fraction 的種子由它決定）；CF＋KG 另外換挑 20% early stopping 題目的洗牌種子。其他全部照凍結的方法：同樣的特徵、設定、樹的數目（KG match 500 棵；time-valid KG match 用第 5 項選到的）、同樣用全部 3,743 題 validation 訓練。
+
+| 方法 | 種子 1–5 怎麼訓練 | 種子 2026 |
+|---|---|---|
+| KG match | `kg_match_tune.py` 的最終模型 | `kg_match_test.jsonl` |
+| KG match time-valid | `kg_match_dated.py --split test` | `kg_match_dated_test.jsonl`（3.7 節） |
+| CF＋KG 四個版本 | `cf_kg_ltr_tune.py` 的最終模型 | `cf_kg_ltr_<版本>_test.jsonl` |
+| Random | md5（候選＋qid＋"random"＋種子） | `random_test.jsonl` |
+
+MostPop、KG-only、B4 沒有隨機的部分，只有一個結果，比較時直接用。
+
+**要報告的比較**（`eval_subset.py` 的配對 bootstrap，2,000 次、種子 2026；兩邊都有種子時，同一個種子對同一個種子）：KG match 對 KG-only、time-valid KG match 對 KG-only、CF＋KG 四個版本各對 B4、time-valid CF＋KG 對 clean、clean_kg_match 對 time-valid CF＋KG。每一個比較報 6 個差距、平均 ± 標準差、最小到最大，以及「6 個裡有幾個信賴區間整個大於 0」。
+
+**檢查**：程式也會用種子 2026 重訓一次（不拿來用），和已 commit 的預測比。在訓練原本模型的那台電腦上，前十名應該完全一樣。
+
+**步驟**（3.7 節的 test 跑完以後）：
+
+```bash
+python -X utf8 scripts/seeds_test.py --check         # 試跑：600 題訓練、100 題 test，不寫檔、不讀 test 解答
+python -X utf8 scripts/seeds_test.py --registered    # 正式跑，約 15–30 分鐘 → reports/seeds_test.md／.json、outputs/predictions/seeds/
+```
+
+**一次跑完 3.6–3.8**：`python -X utf8 scripts/run_remaining.py`。它依序跑巢狀交叉驗證、time-valid KG match 的 validation、多種子的試跑；3.7、3.8 兩節的登記 commit 了（標題沒有「草稿」）、`kg_match_dated.py` 和 `seeds_test.py` 沒有沒 commit 的修改，才會往下跑 test。已經有結果的步驟會跳過，所以 commit 完再執行同一行就會接著跑。`--dry-run` 只列出每一步的狀態。
+
 ## 4. 工具一覽（`scripts/`）
 
 ### 會用到的
@@ -1083,6 +1191,8 @@ validation 欄：`match` 是全部 3,743 題直接評分；CF＋KG＋LLM 是 5-f
 | `diagnose_match.py` | 拿別的方法的排名和 KG match 比：換掉前 10 名的代價、從第 11–30 名選的人比隨機準幾倍、兩個排名合起來有沒有進步。會讀 validation 解答，只用來分析 | 預測檔、`data/processed/kg_match_val.parquet`、validation 解答 → `reports/diagnose_match_val.md` |
 | `eval_subset.py` | 只評有預測的題目（給 `--limit` 的子集用），`--compare` 做 paired bootstrap | 預測檔＋解答 → `reports/eval_subset_*.json` |
 | `paper/`（資料夾） | 報告裡分析數字的來源：切片和信賴區間、證據文字稽核、敏感度檢查、test 之後的分析、計時。只描述已凍結的方法，會讀解答（test 也讀，12/09 團隊同意）。說明在 `scripts/paper/README.md` | 預測檔、解答、`data/processed/kg_match_*` → `reports/paper/` |
+| `paper/dated_evidence.py` | time-valid CF＋KG 前十名的證據文字只留連結（有時間戳記的理由），重算覆蓋率並逐句稽核（12/10） | 凍結的 test 預測、test 截止的 KG → `data/processed/cf_kg_dated_evidence_test.parquet`、`reports/paper/dated_evidence_test.md` |
+| `nested/`（資料夾） | 巢狀 5-fold 交叉驗證（3.6 節，實驗 16）：B4、hub 門檻、KG-only、KG match（含 time-valid 版）、CF＋KG、公式混合。只讀 validation 解答，不寫模型和預測檔 | 考卷、KG、validation 解答 → `reports/nested/` |
 | `check_tokens.py` | 用 Llama 的 tokenizer 重組 val-00533 的 B1 prompt，印出模型實際讀到的文字，並核對 token 數和伺服器回報的一樣。要在有 `transformers` 和 `HF_TOKEN` 的 server 上跑 | → 印在畫面上 |
 
 ### 建資料用的（已經跑完，不需要再跑）
@@ -1247,6 +1357,7 @@ HW3/
 | `llm_run_<name>_<split>.json` | LLM 方法一次執行的 token 數、延遲、格式問題、設定 | `llm_rank` |
 | `eval_subset_<name>_<split>[_vs_<other>].json` | 子集的 HR@10、NDCG@10，和另一個方法的 paired bootstrap 差距 | `eval_subset` |
 | `paper/` | 報告用到的分析結果（切片、稽核、敏感度、test 之後的分析、計時） | `scripts/paper/` |
+| `nested/` | 巢狀 5-fold 交叉驗證的結果（3.6 節）；`nested/quick/` 是 `--quick` 的試跑，不能當結果用 | `scripts/nested/` |
 
 ### `outputs/predictions/`
 | 檔案 | 內容 | 由誰產生 |

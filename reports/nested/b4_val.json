@@ -1,0 +1,86 @@
+{
+ "current": [
+  "itemknn",
+  "binary",
+  1.5,
+  2.0,
+  "-"
+ ],
+ "picks": {
+  "0": [
+   "itemknn",
+   "binary",
+   1.5,
+   2.0,
+   "-"
+  ],
+  "1": [
+   "itemknn",
+   "binary",
+   1.5,
+   2.0,
+   "-"
+  ],
+  "2": [
+   "itemknn",
+   "binary",
+   1.5,
+   2.0,
+   "-"
+  ],
+  "3": [
+   "itemknn",
+   "binary",
+   1.5,
+   2.0,
+   "-"
+  ],
+  "4": [
+   "itemknn",
+   "binary",
+   1.5,
+   2.0,
+   "-"
+  ]
+ },
+ "all_pick": [
+  "itemknn",
+  "binary",
+  1.5,
+  2.0,
+  "-"
+ ],
+ "check_current_all_val": [
+  0.716,
+  0.4798
+ ],
+ "nested": {
+  "HR@10": 0.716,
+  "NDCG@10": 0.4798
+ },
+ "current_same_questions": {
+  "HR@10": 0.716,
+  "NDCG@10": 0.4798
+ },
+ "nested_minus_current": {
+  "HR@10_diff": 0.0,
+  "HR@10_diff_ci95": [
+   0.0,
+   0.0
+  ],
+  "NDCG@10_diff": 0.0,
+  "NDCG@10_diff_ci95": [
+   0.0,
+   0.0
+  ]
+ },
+ "settings": 62,
+ "environment": {
+  "python": "3.10.7",
+  "platform": "Windows-10-10.0.26100-SP0",
+  "lightgbm": "4.7.0",
+  "numpy": "2.2.6",
+  "folds": "kg_match.fold_of",
+  "seconds": 5
+ }
+}

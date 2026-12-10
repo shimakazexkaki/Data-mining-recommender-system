@@ -5,6 +5,9 @@ Slices (answer = the hidden artist of a question):
   listeners  the answer's 2024 listeners among the 5,000 users: 3-4, 5-9, 10-22
   B4 rank    the answer's rank under B4 among the 100 candidates: 11-20, 21-50, 51-100
   users      light / heavy = lowest / highest third of questions by the user's artists with >= 5 plays in 2024
+Methods: the committed ones of common.PRED, plus the time-valid KG match (README 3.7, kg_match_dated_<split>.jsonl) when
+its file is there: on validation its out-of-fold file, on test the registered run. Without the file the column is left
+out (and the script says so).
 Usage, from the repository root: python -X utf8 scripts/paper/slices.py test   (or val; val uses the cross-validated rankers)
 Writes reports/paper/slices_<split>.md. B4's ranks of all candidates are cached in work/paper_cache/.
 """
@@ -19,6 +22,14 @@ split = sys.argv[1] if len(sys.argv) > 1 else "test"
 qs, ans = questions(split), answers(split)
 qids = sorted(qs)
 preds = {m: predictions(stem, split) for m, stem in PRED.items()}
+OPTIONAL = {"KG match t.v.": "kg_match_dated"}   # time-valid KG match: only once its file exists
+for m, stem in OPTIONAL.items():
+    try:
+        preds[m] = predictions(stem, split)
+    except FileNotFoundError:
+        print(f"outputs/predictions/{stem}_{split}.jsonl is not there yet: column '{m}' left out", flush=True)
+        continue
+    assert set(preds[m]) == set(qids), f"{stem}_{split}.jsonl does not cover the {len(qids)} {split} questions"
 H = {m: dict(zip(qids, hits(p, ans, qids))) for m, p in preds.items()}
 
 b4_rank = b4_ranks(split, qs)
@@ -60,7 +71,7 @@ slices = [
     (f"heavy users (>= {hi_cut} liked)", lambda q: n_liked[q] >= hi_cut),
 ]
 
-cols = ["KG-only", "KG match", "B4", "CF+KG", "CF+KG no undated"]
+cols = ["KG-only"] + [m for m in OPTIONAL if m in preds] + ["KG match", "B4", "CF+KG", "CF+KG no undated"]
 lines = [f"# Slices of {split}, HR@10, with paired 95% intervals of the gap to B4", "",
          "| slice | n | " + " | ".join(cols) + " | CF+KG - B4 | no undated - B4 |",
          "|---|---|" + "---|" * len(cols) + "---|---|"]

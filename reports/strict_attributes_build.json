@@ -1,0 +1,39 @@
+{
+  "output": "data/inputs/kg/artist_attributes_strict.parquet",
+  "cuts": {
+    "val": "2025-01-01 00:00:00+00",
+    "test": "2025-07-01 00:00:00+00"
+  },
+  "artists": 317086,
+  "found_in_dump": 316986,
+  "agreement_before_filter": {
+    "type": 1.0,
+    "area": 1.0,
+    "begin_year": 0.9999936905730853,
+    "genres_old_subset_of_dump": 0.99982264983318,
+    "genres_top5_equal": 0.9990882878108182
+  },
+  "coverage": {
+    "old": {
+      "type": 0.8581299710488637,
+      "area": 0.7087824754167639,
+      "begin_year": 0.40454955437956897,
+      "genres": 0.2845190263840094
+    },
+    "val": {
+      "row_ok": 0.813296708148578,
+      "type": 0.6898380880896665,
+      "area": 0.5589997666248273,
+      "begin_year": 0.31699602000719046,
+      "genres": 0.1979305298877907
+    },
+    "test": {
+      "row_ok": 0.8597635972575264,
+      "type": 0.7302435301463956,
+      "area": 0.5938578177529125,
+      "begin_year": 0.3361611676327558,
+      "genres": 0.21754350554739094
+    }
+  },
+  "sources": {}
+}

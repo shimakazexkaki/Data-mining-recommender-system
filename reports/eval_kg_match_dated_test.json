@@ -1,0 +1,12 @@
+{
+ "method": "kg_match_dated",
+ "split": "test",
+ "questions": 3656,
+ "missing_predictions": 0,
+ "HR@10": 0.4434,
+ "HR@10_ci95": 0.0161,
+ "NDCG@10": 0.2938,
+ "unknown_qid": 0,
+ "not_a_candidate": 0,
+ "duplicate_items": 0
+}

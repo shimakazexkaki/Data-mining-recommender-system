@@ -1,0 +1,104 @@
+{
+ "environment": {
+  "python": "3.10.7",
+  "platform": "Windows-10-10.0.26100-SP0",
+  "lightgbm": "4.7.0",
+  "numpy": "2.2.6",
+  "folds": "kg_match.fold_of",
+  "seconds": 1
+ },
+ "versions": {
+  "clean_kg_match_no_undated": {
+   "lambdarank": {
+    "HR@10": 0.7352,
+    "NDCG@10": 0.4979,
+    "minus_lambdarank": null,
+    "minus_B4": {
+     "HR@10_diff": 0.0192,
+     "HR@10_diff_ci95": [
+      0.0104,
+      0.0275
+     ],
+     "NDCG@10_diff": 0.0181,
+     "NDCG@10_diff_ci95": [
+      0.0116,
+      0.0242
+     ]
+    }
+   },
+   "binary": {
+    "HR@10": 0.7355,
+    "NDCG@10": 0.5058,
+    "minus_lambdarank": {
+     "HR@10_diff": 0.0003,
+     "HR@10_diff_ci95": [
+      -0.0064,
+      0.0067
+     ],
+     "NDCG@10_diff": 0.0079,
+     "NDCG@10_diff_ci95": [
+      0.0035,
+      0.0124
+     ]
+    },
+    "minus_B4": {
+     "HR@10_diff": 0.0195,
+     "HR@10_diff_ci95": [
+      0.0115,
+      0.0275
+     ],
+     "NDCG@10_diff": 0.026,
+     "NDCG@10_diff_ci95": [
+      0.0201,
+      0.0314
+     ]
+    }
+   },
+   "logistic": {
+    "HR@10": 0.7315,
+    "NDCG@10": 0.4958,
+    "minus_lambdarank": {
+     "HR@10_diff": -0.0037,
+     "HR@10_diff_ci95": [
+      -0.0107,
+      0.004
+     ],
+     "NDCG@10_diff": -0.0021,
+     "NDCG@10_diff_ci95": [
+      -0.007,
+      0.0031
+     ]
+    },
+    "minus_B4": {
+     "HR@10_diff": 0.0155,
+     "HR@10_diff_ci95": [
+      0.0083,
+      0.023
+     ],
+     "NDCG@10_diff": 0.016,
+     "NDCG@10_diff_ci95": [
+      0.0111,
+      0.0205
+     ]
+    }
+   },
+   "B4": {
+    "HR@10": 0.716,
+    "NDCG@10": 0.4798,
+    "minus_lambdarank": {
+     "HR@10_diff": -0.0192,
+     "HR@10_diff_ci95": [
+      -0.0275,
+      -0.0104
+     ],
+     "NDCG@10_diff": -0.0181,
+     "NDCG@10_diff_ci95": [
+      -0.0242,
+      -0.0116
+     ]
+    },
+    "minus_B4": null
+   }
+  }
+ }
+}

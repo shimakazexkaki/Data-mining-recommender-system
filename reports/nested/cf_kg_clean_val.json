@@ -1,0 +1,354 @@
+{
+ "version": "clean",
+ "current": {
+  "init_scale": 2.0,
+  "num_leaves": 15,
+  "min_data_in_leaf": 200,
+  "lambdarank_truncation_level": 20
+ },
+ "picks": {
+  "0": "init_scale=0.0",
+  "1": "init_scale=0.0",
+  "2": "init_scale=0.0",
+  "3": "init_scale=0.0",
+  "4": "init_scale=0.0"
+ },
+ "all_pick": "init_scale=0.0",
+ "upstream": {
+  "0": {
+   "b4": [
+    "itemknn",
+    "binary",
+    1.5,
+    2.0,
+    "-"
+   ],
+   "paths": [
+    50,
+    200,
+    "hand-set",
+    5
+   ],
+   "kgm": [
+    0.5,
+    1.0,
+    500
+   ]
+  },
+  "1": {
+   "b4": [
+    "itemknn",
+    "binary",
+    1.5,
+    2.0,
+    "-"
+   ],
+   "paths": [
+    50,
+    500,
+    "uniform",
+    2
+   ],
+   "kgm": [
+    0.5,
+    1.0,
+    500
+   ]
+  },
+  "2": {
+   "b4": [
+    "itemknn",
+    "binary",
+    1.5,
+    2.0,
+    "-"
+   ],
+   "paths": [
+    50,
+    200,
+    "hand-set",
+    3
+   ],
+   "kgm": [
+    0.5,
+    1.0,
+    500
+   ]
+  },
+  "3": {
+   "b4": [
+    "itemknn",
+    "binary",
+    1.5,
+    2.0,
+    "-"
+   ],
+   "paths": [
+    50,
+    500,
+    "hand-set",
+    3
+   ],
+   "kgm": [
+    0.5,
+    1.0,
+    500
+   ]
+  },
+  "4": {
+   "b4": [
+    "itemknn",
+    "binary",
+    1.5,
+    2.0,
+    "-"
+   ],
+   "paths": [
+    50,
+    500,
+    "uniform",
+    2
+   ],
+   "kgm": [
+    0.5,
+    1.0,
+    500
+   ]
+  }
+ },
+ "upstream_all_val": {
+  "b4": [
+   "itemknn",
+   "binary",
+   1.5,
+   2.0,
+   "-"
+  ],
+  "paths": [
+   50,
+   500,
+   "hand-set",
+   3
+  ],
+  "kgm": [
+   0.5,
+   1.0,
+   500
+  ]
+ },
+ "upstream_sources": [
+  "B4: reports\\nested\\b4_val.json",
+  "hub thresholds and paths: reports\\nested\\kg_only_val.json"
+ ],
+ "nested": {
+  "HR@10": 0.7243,
+  "NDCG@10": 0.4913
+ },
+ "current_same_questions": {
+  "HR@10": 0.7272,
+  "NDCG@10": 0.4894
+ },
+ "nested_minus_current": {
+  "HR@10_diff": -0.0029,
+  "HR@10_diff_ci95": [
+   -0.0091,
+   0.0029
+  ],
+  "NDCG@10_diff": 0.0019,
+  "NDCG@10_diff_ci95": [
+   -0.0023,
+   0.006
+  ]
+ },
+ "nested_minus_B4": {
+  "HR@10_diff": 0.0083,
+  "HR@10_diff_ci95": [
+   0.0005,
+   0.0158
+  ],
+  "NDCG@10_diff": 0.0116,
+  "NDCG@10_diff_ci95": [
+   0.0064,
+   0.0165
+  ]
+ },
+ "current_minus_B4": {
+  "HR@10_diff": 0.0112,
+  "HR@10_diff_ci95": [
+   0.0048,
+   0.0174
+  ],
+  "NDCG@10_diff": 0.0097,
+  "NDCG@10_diff_ci95": [
+   0.005,
+   0.0144
+  ]
+ },
+ "settings": [
+  {
+   "setting": {
+    "init_scale": 2.0,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "HR@10": 0.7272,
+   "NDCG@10": 0.4894,
+   "trees": [
+    80,
+    112,
+    115,
+    144,
+    19
+   ]
+  },
+  {
+   "setting": {
+    "init_scale": 0.0,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "HR@10": 0.7288,
+   "NDCG@10": 0.4954,
+   "trees": [
+    27,
+    361,
+    125,
+    151,
+    184
+   ]
+  },
+  {
+   "setting": {
+    "init_scale": 8.0,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "HR@10": 0.7165,
+   "NDCG@10": 0.4802,
+   "trees": [
+    183,
+    121,
+    35,
+    49,
+    3
+   ]
+  },
+  {
+   "setting": {
+    "init_scale": 2.0,
+    "num_leaves": 7,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "HR@10": 0.7275,
+   "NDCG@10": 0.4921,
+   "trees": [
+    165,
+    178,
+    241,
+    248,
+    135
+   ]
+  },
+  {
+   "setting": {
+    "init_scale": 2.0,
+    "num_leaves": 31,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "HR@10": 0.7171,
+   "NDCG@10": 0.4847,
+   "trees": [
+    83,
+    99,
+    18,
+    66,
+    2
+   ]
+  },
+  {
+   "setting": {
+    "init_scale": 2.0,
+    "num_leaves": 15,
+    "min_data_in_leaf": 50,
+    "lambdarank_truncation_level": 20
+   },
+   "HR@10": 0.7256,
+   "NDCG@10": 0.4887,
+   "trees": [
+    52,
+    165,
+    132,
+    175,
+    23
+   ]
+  },
+  {
+   "setting": {
+    "init_scale": 2.0,
+    "num_leaves": 15,
+    "min_data_in_leaf": 500,
+    "lambdarank_truncation_level": 20
+   },
+   "HR@10": 0.7251,
+   "NDCG@10": 0.4907,
+   "trees": [
+    77,
+    115,
+    123,
+    98,
+    160
+   ]
+  },
+  {
+   "setting": {
+    "init_scale": 2.0,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 10
+   },
+   "HR@10": 0.724,
+   "NDCG@10": 0.489,
+   "trees": [
+    65,
+    139,
+    151,
+    85,
+    46
+   ]
+  },
+  {
+   "setting": {
+    "init_scale": 2.0,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 50
+   },
+   "HR@10": 0.724,
+   "NDCG@10": 0.4892,
+   "trees": [
+    147,
+    98,
+    126,
+    88,
+    21
+   ]
+  }
+ ],
+ "checks": [
+  "Check: kg_match feature code 14d2565a415c7782 matches the committed models.",
+  "Check: feature names of every version match reports/cf_kg_ltr_tuning_val.json."
+ ],
+ "environment": {
+  "python": "3.10.7",
+  "platform": "Windows-10-10.0.26100-SP0",
+  "lightgbm": "4.7.0",
+  "numpy": "2.2.6",
+  "folds": "kg_match.fold_of",
+  "seconds": 13
+ }
+}
