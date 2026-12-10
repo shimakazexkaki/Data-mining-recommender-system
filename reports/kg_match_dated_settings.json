@@ -21,13 +21,20 @@
  "platform": "Windows-10-10.0.26100-SP0",
  "val": {
   "questions": 3743,
-  "written": "2026-12-10 09:37",
+  "written": "2026-12-10 09:52",
   "models": [
    "fold0",
    "fold1",
    "fold2",
    "fold3",
    "fold4"
+  ]
+ },
+ "test": {
+  "questions": 3656,
+  "written": "2026-12-10 10:05",
+  "models": [
+   "final"
   ]
  }
 }
