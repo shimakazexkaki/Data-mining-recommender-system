@@ -1,0 +1,308 @@
+{
+ "current": {
+  "niche": 0.5,
+  "kappa": 1.0,
+  "label_max": 500,
+  "num_leaves": 15,
+  "min_data_in_leaf": 200,
+  "lambdarank_truncation_level": 20
+ },
+ "picks": {
+  "0": [
+   "niche=1.0",
+   400
+  ],
+  "1": [
+   "niche=1.0",
+   400
+  ],
+  "2": [
+   "niche=1.0",
+   200
+  ],
+  "3": [
+   "niche=1.0",
+   300
+  ],
+  "4": [
+   "niche=1.0",
+   400
+  ]
+ },
+ "all_pick": [
+  "niche=1.0",
+  400
+ ],
+ "features": [
+  "link_direct",
+  "link_via_artist",
+  "link_via_label",
+  "script_own",
+  "script_nb",
+  "script_lab"
+ ],
+ "pick_settings": {
+  "0": {
+   "niche": 1.0,
+   "kappa": 1.0,
+   "label_max": 500,
+   "num_leaves": 15,
+   "min_data_in_leaf": 200,
+   "lambdarank_truncation_level": 20
+  },
+  "1": {
+   "niche": 1.0,
+   "kappa": 1.0,
+   "label_max": 500,
+   "num_leaves": 15,
+   "min_data_in_leaf": 200,
+   "lambdarank_truncation_level": 20
+  },
+  "2": {
+   "niche": 1.0,
+   "kappa": 1.0,
+   "label_max": 500,
+   "num_leaves": 15,
+   "min_data_in_leaf": 200,
+   "lambdarank_truncation_level": 20
+  },
+  "3": {
+   "niche": 1.0,
+   "kappa": 1.0,
+   "label_max": 500,
+   "num_leaves": 15,
+   "min_data_in_leaf": 200,
+   "lambdarank_truncation_level": 20
+  },
+  "4": {
+   "niche": 1.0,
+   "kappa": 1.0,
+   "label_max": 500,
+   "num_leaves": 15,
+   "min_data_in_leaf": 200,
+   "lambdarank_truncation_level": 20
+  }
+ },
+ "all_pick_setting": {
+  "niche": 1.0,
+  "kappa": 1.0,
+  "label_max": 500,
+  "num_leaves": 15,
+  "min_data_in_leaf": 200,
+  "lambdarank_truncation_level": 20
+ },
+ "nested": {
+  "HR@10": 0.4555,
+  "NDCG@10": 0.306
+ },
+ "current_same_questions": {
+  "label": "current settings, trees chosen on all validation (not nested)",
+  "HR@10": 0.4451,
+  "NDCG@10": 0.2988
+ },
+ "nested_minus_current": {
+  "HR@10_diff": 0.0104,
+  "HR@10_diff_ci95": [
+   0.0029,
+   0.0182
+  ],
+  "NDCG@10_diff": 0.0073,
+  "NDCG@10_diff_ci95": [
+   0.003,
+   0.0116
+  ]
+ },
+ "settings": [
+  {
+   "setting": {
+    "niche": 0.5,
+    "kappa": 1.0,
+    "label_max": 500,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "trees": 300,
+   "HR@10": 0.4451,
+   "NDCG@10": 0.2988
+  },
+  {
+   "setting": {
+    "niche": 0.0,
+    "kappa": 1.0,
+    "label_max": 500,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "trees": 300,
+   "HR@10": 0.4037,
+   "NDCG@10": 0.2582
+  },
+  {
+   "setting": {
+    "niche": 0.25,
+    "kappa": 1.0,
+    "label_max": 500,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "trees": 600,
+   "HR@10": 0.4285,
+   "NDCG@10": 0.2826
+  },
+  {
+   "setting": {
+    "niche": 1.0,
+    "kappa": 1.0,
+    "label_max": 500,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "trees": 400,
+   "HR@10": 0.4552,
+   "NDCG@10": 0.3062
+  },
+  {
+   "setting": {
+    "niche": 0.5,
+    "kappa": 0.5,
+    "label_max": 500,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "trees": 400,
+   "HR@10": 0.4443,
+   "NDCG@10": 0.2983
+  },
+  {
+   "setting": {
+    "niche": 0.5,
+    "kappa": 2.0,
+    "label_max": 500,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "trees": 500,
+   "HR@10": 0.4478,
+   "NDCG@10": 0.2993
+  },
+  {
+   "setting": {
+    "niche": 0.5,
+    "kappa": 1.0,
+    "label_max": 200,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "trees": 500,
+   "HR@10": 0.4411,
+   "NDCG@10": 0.2967
+  },
+  {
+   "setting": {
+    "niche": 0.5,
+    "kappa": 1.0,
+    "label_max": 2000,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "trees": 150,
+   "HR@10": 0.4462,
+   "NDCG@10": 0.2987
+  },
+  {
+   "setting": {
+    "niche": 0.5,
+    "kappa": 1.0,
+    "label_max": 500,
+    "num_leaves": 7,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "trees": 300,
+   "HR@10": 0.4435,
+   "NDCG@10": 0.2979
+  },
+  {
+   "setting": {
+    "niche": 0.5,
+    "kappa": 1.0,
+    "label_max": 500,
+    "num_leaves": 31,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 20
+   },
+   "trees": 400,
+   "HR@10": 0.447,
+   "NDCG@10": 0.2994
+  },
+  {
+   "setting": {
+    "niche": 0.5,
+    "kappa": 1.0,
+    "label_max": 500,
+    "num_leaves": 15,
+    "min_data_in_leaf": 50,
+    "lambdarank_truncation_level": 20
+   },
+   "trees": 300,
+   "HR@10": 0.4462,
+   "NDCG@10": 0.299
+  },
+  {
+   "setting": {
+    "niche": 0.5,
+    "kappa": 1.0,
+    "label_max": 500,
+    "num_leaves": 15,
+    "min_data_in_leaf": 500,
+    "lambdarank_truncation_level": 20
+   },
+   "trees": 150,
+   "HR@10": 0.444,
+   "NDCG@10": 0.2982
+  },
+  {
+   "setting": {
+    "niche": 0.5,
+    "kappa": 1.0,
+    "label_max": 500,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 10
+   },
+   "trees": 200,
+   "HR@10": 0.4424,
+   "NDCG@10": 0.2984
+  },
+  {
+   "setting": {
+    "niche": 0.5,
+    "kappa": 1.0,
+    "label_max": 500,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "lambdarank_truncation_level": 50
+   },
+   "trees": 500,
+   "HR@10": 0.4488,
+   "NDCG@10": 0.3009
+  }
+ ],
+ "checks": [],
+ "environment": {
+  "python": "3.10.7",
+  "platform": "Windows-10-10.0.26100-SP0",
+  "lightgbm": "4.7.0",
+  "numpy": "2.2.6",
+  "folds": "kg_match.fold_of",
+  "seconds": 5
+ }
+}

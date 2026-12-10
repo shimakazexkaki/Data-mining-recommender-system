@@ -73,6 +73,6 @@
   "lightgbm": "4.7.0",
   "numpy": "2.2.6",
   "folds": "kg_match.fold_of",
-  "seconds": 11
+  "seconds": 9
  }
 }

@@ -2,14 +2,21 @@
 
   1. nested         scripts/nested/run_all.py: every item of README 3.6 (finished models are read from the cache)
   2. dated val      scripts/kg_match_dated.py --split val, then its validation scores (06_evaluate, eval_subset)
+     learners       scripts/nested/n9_rankers.py: LambdaRank vs binary LightGBM vs logistic regression (validation)
+     evidence       scripts/paper/dated_evidence.py: links-only evidence for the time-valid CF+KG's top ten on test, its
+                    coverage and faithfulness audit (an analysis of a frozen method's test predictions, agreed on 12/09)
+     timing         scripts/paper/timing_extra.py: time to score validation with the time-valid KG match and TransE
+                    (reads no answers, writes only reports/paper/timing_extra_val.md)
   -- registration gate: the test steps run only when README 3.7 and 3.8 are committed (headings without "草稿") and
      README.md, scripts/kg_match_dated.py and scripts/seeds_test.py have no uncommitted changes --
   3. dated test     scripts/kg_match_dated.py --split test --registered, 06_evaluate, eval_subset against KG-only,
                     B4 and the original KG match (README 3.7)
   (  seeds check    scripts/seeds_test.py --check: a small run that writes nothing and reads no test answers, before
                     the gate, so problems show up before the registration is committed)
+     paper tables   scripts/paper/slices.py test (Table 5 with the time-valid KG match column) and scripts/paper/cases.py
+                    (Table 6's ranks): analyses of the frozen test predictions, after step 3
   4. seeds          scripts/seeds_test.py --registered (README 3.8)
-TransE is not here (GPU server: scripts/run_transe.sh).
+TransE's training is not here (GPU server: scripts/run_transe.sh), only its scoring time (timing_extra.py).
 
 A step whose output already exists is skipped, so after a stop (or after committing README 3.7 / 3.8) the same command
 continues where it stopped. The nested step is retried twice when it fails (a crash inside LightGBM has happened once;
@@ -71,6 +78,14 @@ def steps(args):
     for other in ("kg_only", "kg_match"):
         s.append((f"compare on validation: KG match time-valid vs {other}", subset("val", other),
                   lambda other=other: newer(subset_out("val", other), "outputs/predictions/kg_match_dated_val.jsonl"), False, 0))
+    s.append(("why LambdaRank: three learners on validation", [PY, "-X", "utf8", "scripts/nested/n9_rankers.py"],
+              lambda: exists("reports/nested/rankers_val.json"), False, 0))
+    s.append(("evidence with time stamps only for the time-valid CF+KG (frozen test predictions)",
+              [PY, "-X", "utf8", "scripts/paper/dated_evidence.py"],
+              lambda: exists("reports/paper/dated_evidence_test.json"), False, 0))
+    s.append(("time to score: KG match time-valid and TransE (validation, no answers)",
+              [PY, "-X", "utf8", "scripts/paper/timing_extra.py"],
+              lambda: newer("reports/paper/timing_extra_val.md", "outputs/predictions/kg_match_dated_val.jsonl"), False, 0))
     s.append(("6 seeds: check run, writes nothing, reads no test answers (README 3.8)",
               [PY, "-X", "utf8", "scripts/seeds_test.py", "--check"],
               lambda: exists("reports/seeds_test.json") or os.path.exists(p("work", "run_logs", "seeds_check.ok")), False, 0))
@@ -83,6 +98,11 @@ def steps(args):
     for other in ("kg_only", "b4", "kg_match"):
         s.append((f"compare on test: KG match time-valid vs {other}", subset("test", other),
                   lambda other=other: exists(subset_out("test", other)), True, 0))
+    dated_test = "outputs/predictions/kg_match_dated_test.jsonl"
+    s += [("paper Table 5: test slices with the time-valid KG match", [PY, "-X", "utf8", "scripts/paper/slices.py", "test"],
+           lambda: exists(dated_test) and newer("reports/paper/slices_test.md", dated_test), True, 0),
+          ("paper Table 6: ranks of the case questions", [PY, "-X", "utf8", "scripts/paper/cases.py"],
+           lambda: exists(dated_test) and newer("reports/paper/cases_test.md", dated_test), True, 0)]
     s += [("6 seeds: TEST, once (README 3.8)", [PY, "-X", "utf8", "scripts/seeds_test.py", "--registered"],
            lambda: exists("reports/seeds_test.json"), True, 0)]
     return s
@@ -148,7 +168,9 @@ def summary():
                 c = json.load(open(f, encoding="utf-8"))["compare"]
                 print(f"  vs {other:9} HR@10 {c['HR@10_diff']:+.4f} {c['HR@10_diff_ci95']}   "
                       f"NDCG@10 {c['NDCG@10_diff']:+.4f} {c['NDCG@10_diff_ci95']}")
-    for f, label in (("reports/nested", "nested CV reports"), ("reports/seeds_test.md", "6 seeds")):
+    for f, label in (("reports/nested", "nested CV reports"), ("reports/seeds_test.md", "6 seeds"),
+                     ("reports/paper/timing_extra_val.md", "time to score (time-valid KG match, TransE)"),
+                     ("reports/paper/slices_test.md", "test slices"), ("reports/paper/cases_test.md", "case table")):
         if os.path.exists(p(f)):
             print(f"{label}: {f}")
 

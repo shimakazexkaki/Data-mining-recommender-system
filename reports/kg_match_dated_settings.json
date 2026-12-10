@@ -1,0 +1,33 @@
+{
+ "features": [
+  "link_direct",
+  "link_via_artist",
+  "link_via_label",
+  "script_own",
+  "script_nb",
+  "script_lab"
+ ],
+ "setting": {
+  "niche": 1.0,
+  "kappa": 1.0,
+  "label_max": 500,
+  "num_leaves": 15,
+  "min_data_in_leaf": 200,
+  "lambdarank_truncation_level": 20
+ },
+ "trees": 400,
+ "chosen_by": "reports/nested/kg_match_dated_val.json",
+ "lightgbm": "4.7.0",
+ "platform": "Windows-10-10.0.26100-SP0",
+ "val": {
+  "questions": 3743,
+  "written": "2026-12-10 09:37",
+  "models": [
+   "fold0",
+   "fold1",
+   "fold2",
+   "fold3",
+   "fold4"
+  ]
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "items": 36560,
+ "with_links_text": 20327,
+ "old_any_reason": 24580,
+ "old_links": 18099,
+ "hits": {
+  "hits": 2490,
+  "with_links_text": 1648,
+  "old_any_reason": 2096
+ },
+ "consistency": "30173 of 30173 items that KG match also explained have the same links text",
+ "audit": {
+  "direct": [
+   14,
+   14
+  ],
+  "via artist": [
+   23,
+   23
+  ],
+  "label": [
+   57,
+   57
+  ]
+ },
+ "texts_confirmed": [
+  50,
+  50
+ ],
+ "altered_rejected": {
+  "play count +1": [
+   94,
+   94
+  ],
+  "label size +1": [
+   57,
+   57
+  ]
+ }
+}

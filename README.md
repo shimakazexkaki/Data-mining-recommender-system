@@ -1099,11 +1099,12 @@ python -X utf8 scripts/nested/n4_kg_match.py --dated    # 5：time-valid 的 6 �
 python -X utf8 scripts/nested/n6_cf_kg.py               # 6：四個版本，約 2–3 小時；--versions 可以只跑其中幾個
                                                         #    要在 1–5 之後跑：它讀那些結果，依每一折的上游設定重建特徵
 python -X utf8 scripts/nested/n7_hybrid.py              # 7：約 1 分鐘
+python -X utf8 scripts/nested/n9_rankers.py             # 補充（12/10）：同樣的 CF＋KG 特徵換成 binary LightGBM、logistic regression，和 LambdaRank 比（5-fold，validation），約 5 分鐘
 ```
 
 每支程式都有 `--quick`：只跑很小的網格，用來確認程式能跑完，結果寫到 `reports/nested/quick/`（不進 git），不能當結果用。中途停掉再跑一次，已經訓練好的設定會從快取接著用；改了程式要先刪 `work/nested_cache/`。
 
-### 3.7 KG match time-valid 版的 test（實驗 17，**草稿：組內同意並 commit 這一節以後才算登記**）
+### 3.7 KG match time-valid 版的 test（實驗 17，12/10 組內同意後登記，test 跑之前）
 
 **為什麼**：12/09 起 CF＋KG 的主結果是 time-valid 版（只用有時間戳記的特徵）。報告裡 KG match 自己的結果（validation 0.588、test 0.552、比 KG-only 多 0.213）還用到沒有時間戳記的 genres、地區、年代、類型（已知問題 5），所以 KG match 也換成 time-valid 版，原本的 KG match 改當敏感度分析。這個決定在看到 time-valid KG match 的 test 結果以前做出。
 
@@ -1116,7 +1117,7 @@ python -X utf8 scripts/nested/n7_hybrid.py              # 7：約 1 分鐘
 ```bash
 python -X utf8 scripts/kg_match_dated.py --split val                  # 5 個 fold 模型，validation out-of-fold
 python -X utf8 scripts/06_evaluate.py . val outputs/predictions/kg_match_dated_val.jsonl kg_match_dated
-# 組內同意、commit 這一節以後：
+# 以下是 test，只跑一次：
 python -X utf8 scripts/kg_match_dated.py --split test --registered    # 只跑一次；已經有 test 預測檔就拒絕
 python -X utf8 scripts/06_evaluate.py . test outputs/predictions/kg_match_dated_test.jsonl kg_match_dated
 python -X utf8 scripts/eval_subset.py . test outputs/predictions/kg_match_dated_test.jsonl kg_match_dated --compare outputs/predictions/kg_only_test.jsonl
@@ -1126,7 +1127,7 @@ python -X utf8 scripts/eval_subset.py . test outputs/predictions/kg_match_dated_
 
 `--check` 是不寫任何檔案的小試跑（600 題 validation 訓練、100 題 test 排名，不讀 test 解答），只用來確認程式能跑。
 
-### 3.8 6 個種子的 test（實驗 18，**草稿：組內同意並 commit 這一節以後才算登記**）
+### 3.8 6 個種子的 test（實驗 18，12/10 組內同意後登記，test 跑之前）
 
 **為什麼**：12/08 的評審（R3）指出每個方法只有一次結果。這裡把每個要訓練的方法（TransE 除外，它另外處理）在 test 上各用 6 個種子重訓、評分，看結論會不會因為訓練的隨機性改變。
 
@@ -1149,14 +1150,14 @@ MostPop、KG-only、B4 沒有隨機的部分，只有一個結果，比較時直
 
 **檢查**：程式也會用種子 2026 重訓一次（不拿來用），和已 commit 的預測比。在訓練原本模型的那台電腦上，前十名應該完全一樣。
 
-**步驟**（3.7 節的 test 跑完以後；組內同意、commit 這一節以後）：
+**步驟**（3.7 節的 test 跑完以後）：
 
 ```bash
 python -X utf8 scripts/seeds_test.py --check         # 試跑：600 題訓練、100 題 test，不寫檔、不讀 test 解答
 python -X utf8 scripts/seeds_test.py --registered    # 正式跑，約 15–30 分鐘 → reports/seeds_test.md／.json、outputs/predictions/seeds/
 ```
 
-**一次跑完 3.6–3.8**：`python -X utf8 scripts/run_remaining.py`。它依序跑巢狀交叉驗證、time-valid KG match 的 validation、多種子的試跑；3.7、3.8 兩節 commit（標題拿掉「草稿」）、`kg_match_dated.py` 和 `seeds_test.py` 也 commit 以後，才會往下跑 test。已經有結果的步驟會跳過，所以 commit 完再執行同一行就會接著跑。`--dry-run` 只列出每一步的狀態。
+**一次跑完 3.6–3.8**：`python -X utf8 scripts/run_remaining.py`。它依序跑巢狀交叉驗證、time-valid KG match 的 validation、多種子的試跑；3.7、3.8 兩節的登記 commit 了（標題沒有「草稿」）、`kg_match_dated.py` 和 `seeds_test.py` 沒有沒 commit 的修改，才會往下跑 test。已經有結果的步驟會跳過，所以 commit 完再執行同一行就會接著跑。`--dry-run` 只列出每一步的狀態。
 
 ## 4. 工具一覽（`scripts/`）
 
@@ -1190,6 +1191,7 @@ python -X utf8 scripts/seeds_test.py --registered    # 正式跑，約 15–30 �
 | `diagnose_match.py` | 拿別的方法的排名和 KG match 比：換掉前 10 名的代價、從第 11–30 名選的人比隨機準幾倍、兩個排名合起來有沒有進步。會讀 validation 解答，只用來分析 | 預測檔、`data/processed/kg_match_val.parquet`、validation 解答 → `reports/diagnose_match_val.md` |
 | `eval_subset.py` | 只評有預測的題目（給 `--limit` 的子集用），`--compare` 做 paired bootstrap | 預測檔＋解答 → `reports/eval_subset_*.json` |
 | `paper/`（資料夾） | 報告裡分析數字的來源：切片和信賴區間、證據文字稽核、敏感度檢查、test 之後的分析、計時。只描述已凍結的方法，會讀解答（test 也讀，12/09 團隊同意）。說明在 `scripts/paper/README.md` | 預測檔、解答、`data/processed/kg_match_*` → `reports/paper/` |
+| `paper/dated_evidence.py` | time-valid CF＋KG 前十名的證據文字只留連結（有時間戳記的理由），重算覆蓋率並逐句稽核（12/10） | 凍結的 test 預測、test 截止的 KG → `data/processed/cf_kg_dated_evidence_test.parquet`、`reports/paper/dated_evidence_test.md` |
 | `nested/`（資料夾） | 巢狀 5-fold 交叉驗證（3.6 節，實驗 16）：B4、hub 門檻、KG-only、KG match（含 time-valid 版）、CF＋KG、公式混合。只讀 validation 解答，不寫模型和預測檔 | 考卷、KG、validation 解答 → `reports/nested/` |
 | `check_tokens.py` | 用 Llama 的 tokenizer 重組 val-00533 的 B1 prompt，印出模型實際讀到的文字，並核對 token 數和伺服器回報的一樣。要在有 `transformers` 和 `HF_TOKEN` 的 server 上跑 | → 印在畫面上 |
 
