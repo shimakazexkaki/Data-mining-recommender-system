@@ -19,6 +19,7 @@
 - **LLM 方法**：熟悉度測試、B1–B3、attrs、主方法都在 validation 前 1,000 題上跑過（實驗 1–7）。後來修正了兩個時間洩漏，所以 `main` 系列和 `attrs` 都要在 1,000 題上重跑：12/04 把 validation 的 KG 改用 2025-01-01 截止，KG-only 從 0.358 降到 0.346（實驗 8）；12/05 把 prompt 裡的主要廠牌也改用同一個截止日（第 7 節已知問題 4）。
 - **不用 LLM 的方法**：KG-only、B4（12/04）和 KG match、CF＋KG 排序模型（12/08）的 test 都已經跑完，設定從此不能再改（實驗 9、14）。用公式把 KG 加到 B4 上沒有幫助（實驗 10）。**改用學出來的排序模型，在 validation 上顯著勝過 B4**（實驗 12）。**12/09 起，報告的主結果是 time-valid 版本 `clean_kg_match_no_undated`**：它只用 KG match 裡有時間戳記的 6 個特徵，不用沒有時間戳記的 genres、地區、年代、類型（已知問題 5）。test HR@10 0.656 → **0.681**（+0.025 [0.016, 0.035]）；5-fold 交叉驗證 0.716 → 0.735，換 6 種分組方式平均比 B4 多 0.018，每次都顯著。加上那些屬性的 `clean_kg_match` 是 test 0.695（+0.039 [0.029, 0.049]）、交叉驗證 0.746，報告改當敏感度分析。12/08 的 test 照 3.5 節第 4 步事先寫好的判準跑，當時的主版本是 `clean_kg_match`；四個版本都顯著勝過 B4（實驗 14）。主版本是看過 test 以後換的：12/08 的評審指出主結果用了沒有時間戳記的屬性，所以換成分數較低、但每個特徵在截止日以前就知道的版本，兩個都寫進報告。不加 KG match 特徵的 `clean` 是 0.672（交叉驗證 0.728）。
 - **12/08–09**：組內借不到 GPU，Llama 改在 Kaggle 的 T4 ×2 上跑，精度是 FP16。跑了 `match` 的 validation 和 test，再把 Llama 的選擇和 CF＋KG 排序模型合起來（實驗 15）。**Llama 沒有讓任何一個方法變好**：報告主版本加上它，test HR@10 0.681 → 0.684（+0.0025 [−0.0068, +0.0118]，不顯著）。做法和 test 的判準在 3.5 節第 5 步。
+- **12/10–11（評審之後的補充分析，3.9 節，實驗 19–21）**：都不改任何方法，也沒有新的 test 成績。同一個 LambdaRank 只換證據時，KG match 的 6 個特徵比 KG-only 的 18 個路徑特徵多 **0.092 [0.078, 0.106]**（validation，實驗 19）。讓強路徑蓋過報告主版本的排名**沒有幫助**：巢狀選出的規則 −0.002 [−0.0035, −0.0005]，報告 §8 原本寫的「路徑優先」掉 0.144（實驗 20）。凍結方法在案例題上的完整名次，以及用固定規則挑出的一題主版本輸給 B4 的案例 test-00759（實驗 21）。
 - **接下來**：重跑 `main` 系列和 `attrs` → 組內確認 LLM 的主方法 → 跑完整 validation → LLM 方法跑一次 test → 人工檢查推薦理由 → 切片分析 → 寫報告。指令在 3.5 節。
 
 ### 三條規則：違反任何一條，結果就不能用
@@ -287,6 +288,7 @@ python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match   # → 
 | KG match 和 `match` prompt | 同一個 KG，改成拿候選和使用者聽過的所有歌手比：validation HR@10 0.346 → **0.588**（+0.242，95% CI [0.226, 0.258]），答案落在前 30 名的比例 52.6% → 81.6%。`--method match` 把前 30 名和文字證據寫進 prompt。KG match 的 test 是 0.552（KG-only 0.339）。**`match` 還沒在 Llama 上跑**（3.1 實驗 13、14） | `kg_match`、`kg_match_tune`、`llm_rank` |
 | 修正 prompt 裡的主要廠牌 | 12/05 以前，validation 的 prompt 印的是 test 截止日的主要廠牌。現在每個 split 用自己的。`attrs` 和 `main` 系列要重跑（第 7 節已知問題 4） | `rank_data` |
 | KG match、CF＋KG 排序模型的 test | KG match 0.552；CF＋KG 報告主版本 `clean_kg_match_no_undated` 0.681，比 B4 多 0.025；`clean_kg_match` 0.695，多 0.039；四個版本都顯著勝過 B4。**這些方法的設定從此不能再改**（3.1 實驗 14） | `run_test_kgmatch_cfkg.ps1`、`kg_match`、`cf_kg_ltr_rank` |
+| 評審 12/10 之後的補充分析 | 同一個 ranker 只換證據：KG match 比路徑多 0.092；強路徑蓋過主版本：沒有幫助（−0.002），§8 的寫法 −0.144；凍結方法在案例題上的完整名次，和一題主版本輸給 B4 的案例（3.9 節，實驗 19–21） | `nested/n10_same_ranker`、`paper/path_override`、`paper/loss_cases` |
 
 ### 3.1 實驗紀錄（2026-12-02～09）
 
@@ -312,6 +314,12 @@ python scripts/cf_kg_ltr_rank.py --split test --features clean_kg_match   # → 
 | 13 | KG match 和 `match` prompt | 拿候選和他聽過的所有歌手比，HR@10 0.346 → 0.588；`match` 在 Llama 上的成績見實驗 15 |
 | 14 | KG match、CF＋KG 排序模型的 test | KG match 0.552（KG-only 0.339）；報告主版本 `clean_kg_match_no_undated` 0.681，比 B4 多 0.025；`clean_kg_match` 0.695，多 0.039，達到 12/08 事先定的判準；四個版本都顯著勝過 B4，順序和 validation 一樣 |
 | 15 | Llama 的 `match` 和 CF＋KG＋LLM（Kaggle，FP16） | 都沒有變好。報告主版本加上 Llama，test 差距 +0.0025 [−0.0068, +0.0118]；`match` 比 KG match 少 0.029，顯著 |
+| 16 | 巢狀 5-fold 交叉驗證（3.6 節） | validation 的數字幾乎不變：B4 每折選到同一組，KG-only 少 0.006，time-valid CF＋KG 少 0.003（不顯著）；在全部 validation 上重選，CF＋KG 會改成不從 B4 出發，照登記保留原設定 |
+| 17 | KG match time-valid 版的 test（3.7 節） | test 0.443，比 KG-only 多 0.105 [0.091, 0.118]，達到登記的判準 |
+| 18 | 6 個種子的 test（3.8 節） | 主版本比 B4 多 0.026 ± 0.002、time-valid KG match 比 KG-only 多 0.107 ± 0.002，6 個種子都顯著 |
+| 19 | 同一個 ranker，只換證據（3.9 節，E1） | 同一個 LambdaRank 下，KG match 的 6 個特徵比 18 個路徑特徵多 0.092 [0.078, 0.106]；學習本身在路徑上只多 0.032 |
+| 20 | 強路徑蓋過主版本的排名（3.9 節，E2） | 沒有幫助：巢狀選出的規則 −0.002 [−0.0035, −0.0005]；§8 的「路徑優先」−0.144 |
+| 21 | 完整名次和一題輸給 B4 的案例（3.9 節，E3） | 主版本輸的 87 題大多是邊緣互換（主版本名次中位數 13）；固定規則挑出 test-00759（Fiva） |
 
 **實驗 1：LLM 熟悉度測試**（`reports/llm_familiarity_llama3.1-8b-vllm.md`）
 
@@ -875,6 +883,9 @@ validation 欄：`match` 是全部 3,743 題直接評分；CF＋KG＋LLM 是 5-f
 8. **答案沒有路徑的題目（54%），路徑幫不上，KG 的其他資訊可以。** 更遠的連結大多是雜訊（實驗 11）。KG match 改成比對 genres、地區、年代、相關歌手和同廠牌的歌手，這些題目的 HR@10 從 0.016 到 0.394（實驗 13）。其中 24% 的答案在 KG 裡完全沒有邊，只能靠候選自己的屬性，是 0.358。
 9. **KG 可以讓 CF 更準，但不能只看有沒有路徑。** 用同一個權重把 KG 加到 B4 上沒有用（實驗 10）。學出來的排序模型從 B4 出發，加上三組判斷路徑可不可信的訊號：路徑起點是不是他常聽、很少人聽的歌手，路徑兩端有沒有共同聽眾，候選的 KG 鄰居有沒有被口味相近的人聽。validation 交叉驗證 HR@10 0.716 → 0.728，換分組方式平均多 0.011，每次都顯著（實驗 12）。只加「有幾條路徑、分數多高」這類舊特徵，進步很小，換分組方式 6 次都不顯著。再加上 KG match 的 16 個特徵是 0.746，換分組方式平均比 B4 多 0.029、比 clean 多 0.018，每次都顯著；答案沒有路徑的題目也不再變差。不過比 B4 多的部分約三分之一靠沒有時間戳記的屬性，用到 genres、地區、年代、類型的 10 個特徵都不用時是 0.735（已知問題 5）。**test（12/08，只跑一次）也一樣**：報告主版本 `clean_kg_match_no_undated`（time-valid）HR@10 0.656 → 0.681（+0.025 [0.016, 0.035]）、NDCG@10 0.418 → 0.438；加上沒有時間戳記屬性的 `clean_kg_match` 是 0.695（+0.039 [0.029, 0.049]）；clean +0.016。都顯著，比 B4 多的幅度都不小於 validation（實驗 14）。報告不能寫「只在 B4 沒把握時才調整」：validation 上，clean 有 77% 的題目前 10 名有換人，主版本 89%，clean_kg_match 96%。
 10. **以前的 KG 表現差，有兩個原因**（實驗 13）。第一，只看每位候選最強的 3 條路徑。KG-only 是 0.346，把候選和他聽過的所有歌手的連結都用上是 0.433。第二，沒有用 KG 裡的 genres、地區和年代。加上這些比對是 0.588，完全不訓練、只把比對的特徵加起來也有 0.524。test 上 KG match 是 0.552、KG-only 是 0.339（+0.213 [0.196, 0.230]，實驗 14）。把這些證據寫進 prompt 能不能讓 LLM 推薦得更準，要等 `match` 在 Llama 上跑完才知道。以前每個 LLM 版本的排名加進 KG match 都沒有幫助，所以報告不要預設 LLM 會贏過 KG match。
+11. **同一個 ranker 下，KG match 的證據還是比路徑強**（實驗 19）。報告的 KG match vs KG-only 同時換了證據和 ranker。兩邊都用同一個 LambdaRank 時，6 個有時間戳記的 KG match 特徵比 18 個路徑特徵多 0.092 [0.078, 0.106]；同樣的路徑特徵，學習只比加總多 0.032。兩組合起來又多 0.032，但這是看過 validation 才知道的，只能寫成觀察，方法不改。
+12. **讓強路徑直接蓋過 CF＋KG 的排名沒有用**（實驗 20）。報告 §8 原本提的修正，巢狀選出的規則反而少 0.002；照 §8 的寫法（所有 1-hop、via-artist 路徑優先）在 1-hop、via-artist 的答案上多 0.04–0.09，在 label 和沒有路徑的答案上各掉 0.2 以上，整體 −0.144。主版本在 validation 的 1-hop 答案已經有 95.7%，能補的很少。
+13. **主版本輸給 B4 的 87 題大多是前十名邊緣的互換**（實驗 21）：57 題答案沒有路徑，B4 排第 8–10 名的有 56 題，主版本排在 11–20 名的有 76 題（中位數 13）。
 
 ### 3.3 組員要知道的事
 
@@ -1157,7 +1168,85 @@ python -X utf8 scripts/seeds_test.py --check         # 試跑：600 題訓練、
 python -X utf8 scripts/seeds_test.py --registered    # 正式跑，約 15–30 分鐘 → reports/seeds_test.md／.json、outputs/predictions/seeds/
 ```
 
-**一次跑完 3.6–3.8**：`python -X utf8 scripts/run_remaining.py`。它依序跑巢狀交叉驗證、time-valid KG match 的 validation、多種子的試跑；3.7、3.8 兩節的登記 commit 了（標題沒有「草稿」）、`kg_match_dated.py` 和 `seeds_test.py` 沒有沒 commit 的修改，才會往下跑 test。已經有結果的步驟會跳過，所以 commit 完再執行同一行就會接著跑。`--dry-run` 只列出每一步的狀態。
+**一次跑完 3.6–3.8**：`python -X utf8 scripts/run_remaining.py`。它依序跑巢狀交叉驗證、time-valid KG match 的 validation、多種子的試跑；3.7、3.8 兩節的登記 commit 了（標題沒有「草稿」）、`kg_match_dated.py` 和 `seeds_test.py` 沒有沒 commit 的修改，才會往下跑 test。已經有結果的步驟會跳過，所以 commit 完再執行同一行就會接著跑。`--dry-run` 只列出每一步的狀態。`--only E1 E2 E3` 只跑 3.9 節的三個補充分析。
+
+### 3.9 評審 12/10 之後的三個補充分析（實驗 19–21，E1–E3）
+
+**為什麼**：12/10 的 LLM 評審（評的是 12/10 早上還有空格的草稿）提了三件要用數字回答的事：KG match vs KG-only 同時換了證據和 ranker（R2）；報告 §8 提的修正「讓強的 1-hop、via-artist 路徑蓋過 CF 的名次」沒有驗證過（R1）；案例表沒有主版本輸給基準線的例子，而且大部分方法只有前十名的名次（R2）。
+
+**範圍**：三項都不改任何方法，也沒有新的 test 成績。E1、E2 只讀 validation 的解答。E3 只用凍結的模型重算 91 題 test 的分數，讀 test 解答做分析（12/09 團隊同意的那種分析，見 `scripts/paper/README.md`），挑案例的規則寫死在程式裡。這三項是 12/10 晚上寫好、跑完以後才補寫進 README 的，沒有事先登記；因為沒有 test 成績，也沒有拿結果去改方法，已登記的判準都不受影響。
+
+**指令**（repo 根目錄，約 6–8 分鐘；E2 第一次要先算 CF＋KG 每位候選的 out-of-fold 分數，存在 `work/paper_cache/`）：
+
+```bash
+python -X utf8 scripts/run_remaining.py --only E1 E2 E3
+```
+
+也可以一支一支跑：`scripts/nested/n10_same_ranker.py`（E1）、`scripts/paper/path_override.py`（E2）、`scripts/paper/loss_cases.py`（E3）。
+
+- **git checkout／pull 之後，檔案的修改時間是 checkout 的時間。** `run_remaining.py` 用「比較新」判斷的步驟（time-valid KG match 的 validation、計時）可能被誤判成還沒做而重跑，計時的數字會跟著變。先用 `--dry-run` 看狀態；只想跑這三項就用 `--only`。
+
+**實驗 19（E1）：同一個 ranker，只換證據**（`reports/nested/same_ranker_val.md`／`.json`）
+
+做法：每一組都用同一個 LightGBM LambdaRank（`kg_match_tune.PARAMS`；設定和 400 棵樹照 time-valid KG match 在 3.6 節第 5 項選到的），不從 B4 出發，也不加 monotone constraints（KG rank 這類路徑特徵是越小越好，沒辦法對每一組設成一樣）。fold 是 `kg_match.fold_of`，每題由沒看過它的模型打分。
+
+| 方法 | 特徵數 | 同一個 ranker | HR@10 | NDCG@10 |
+|---|---|---|---|---|
+| KG-only 規則（路徑分數加總） | 1 | 否 | 0.3460 | 0.2200 |
+| 路徑（CF＋KG 的 18 個 `kg` 特徵） | 18 | 是 | 0.3775 | 0.2485 |
+| KG match（6 個有時間戳記的特徵） | 6 | 是 | 0.4694 | 0.3109 |
+| 兩組合起來 | 24 | 是 | 0.5017 | 0.3395 |
+| KG match time-valid（凍結的，有 monotone constraints） | 6 | 否 | 0.4552 | 0.3062 |
+
+| 比較 | 看的是什麼 | HR@10 差距 [95% CI] | NDCG@10 差距 [95% CI] |
+|---|---|---|---|
+| KG match − 路徑 | 只換證據 | **+0.0919 [0.0777, 0.1061]** | +0.0624 [0.0527, 0.0719] |
+| 路徑 − KG-only 規則 | 同樣的證據，學習多了多少 | +0.0315 [0.0211, 0.0414] | +0.0285 [0.0230, 0.0339] |
+| 兩組合起來 − KG match | 路徑還能不能補 KG match | +0.0323 [0.0216, 0.0427] | +0.0286 [0.0227, 0.0347] |
+| KG match − 凍結的 KG match | 拿掉 monotone constraints | +0.0142 [0.0061, 0.0227] | +0.0047 [−0.0000, 0.0092] |
+
+- 檢查：從特徵重建的 KG-only 規則，3,743 題的前十名都和 `kg_only_val.jsonl` 一樣。Windows、LightGBM 4.7.0。
+- **解讀**：報告的 KG match − KG-only（validation +0.109、test +0.105）大部分來自證據本身：換成同一個 ranker 還差 0.092，學習在路徑上只多 0.032。
+- **不能做的事**：「兩組合起來」和「拿掉 constraints」都比凍結的 KG match 好，但這是看過 validation 才知道的。方法不改，報告只寫成觀察。
+
+**實驗 20（E2）：讓強路徑蓋過主版本的排名**（`reports/paper/path_override_val.md`／`.json`）
+
+做法：以報告主版本（time-valid CF＋KG）的 out-of-fold 分數為底（`cf_kg_ltr_tune.py` 的 fold；前十名和 `_cv_val` 一樣）。候選有一條 K 類的路徑、分數 ≥ t，就算「強」；每題最強的 m 位放進前十名，放最前面（top），或補在前十名的最後幾位（insert）。網格：K ∈ {1-hop, 1-hop 或 via artist}、t ∈ {不限, 第 50／75／90 百分位}、m ∈ {1, 2, 3, 5, 10}、兩種放法，共 80 條，再加「不蓋過」。巢狀 5-fold（`kg_match.fold_of`）：每一折用另外 4 折的 HR@10、NDCG@10 選規則。§8 原本的寫法是（1-hop 或 via artist、不限、10 位、top）。
+
+| | HR@10 | NDCG@10 |
+|---|---|---|
+| 主版本（out-of-fold） | 0.7347 | 0.4969 |
+| 巢狀選出的規則 | 0.7328 | 0.4963 |
+| 巢狀 − 主版本 [95% CI] | **−0.0019 [−0.0035, −0.0005]** | −0.0005 [−0.0010, −0.0002] |
+| §8 的寫法 | 0.5912 | 0.3227 |
+| §8 的寫法 − 主版本 [95% CI] | **−0.1435 [−0.1568, −0.1309]** | |
+
+依答案最強的路徑切開（HR@10）：
+
+| 答案最強的路徑 | 題數 | 主版本 | §8 的寫法 | KG-only |
+|---|---|---|---|---|
+| 1-hop | 391 | 0.957 | 1.000 | 1.000 |
+| via artist | 542 | 0.836 | 0.926 | 0.878 |
+| via label | 784 | 0.776 | 0.545 | 0.505 |
+| 沒有路徑 | 2,026 | 0.649 | 0.441 | 0.016 |
+
+- 5 折裡有 3 折選「不蓋過」，在全部 validation 上選到的也是「不蓋過」。
+- **解讀**：強路徑本身很準，但每題有強路徑的候選很多，放進前十名就擠掉主版本原本排對的答案。主版本在 1-hop 的答案已經有 95.7%，能補的很少。報告 §8 的 first fix 要改寫：照寫的做法沒有幫助。
+
+**實驗 21（E3）：每個方法的完整名次，和一題主版本輸給 B4 的案例**（`reports/paper/loss_cases_test.md`／`.json`）
+
+做法：用凍結的模型重算 91 題 test（報告的 4 個案例、主版本輸給 B4 的 87 題）每位候選的分數，前十名必須和 commit 的預測檔一樣（全部一樣）。TransE 和 LLM 的分數沒有存，不在表裡。挑案例的規則寫在程式裡：87 題裡答案沒有路徑的有 57 題（最常見），挑 B4 排最前面的一題，同分看題號。
+
+| 題目 | 答案（聽眾；最強路徑） | KG-only | KG match t.v. | KG match（16） | B4 | 主版本 | CF＋KG（49） |
+|---|---|---|---|---|---|---|---|
+| test-00801 | Tape Arcade（3；1-hop） | **1** | **1** | **1** | 22 | **1** | **1** |
+| test-00492 | Riskee and The Ridicule（6；沒有路徑） | 84 | 55 | 13 | **2** | **8** | 11 |
+| test-01511 | Jack Lee（8；via artist） | **3** | **2** | **2** | 59 | 32 | 25 |
+| test-00223 | The Firm（4；via label） | **1** | 83 | 37 | 79 | 81 | 77 |
+| test-00759（挑出的案例） | Fiva（15；沒有路徑） | 62 | **4** | 15 | **4** | 26 | 35 |
+
+- test-00759：KG match t.v. 從使用者只聽過 1 次的 Curse 找到共同掛名，排第 4；B4 也排第 4。主版本把答案排到 26，前十名換進來的是 Bullet Tooth（via artist）、Nicole Millar（via label）兩位有弱路徑的候選，和兩位沒有路徑的。
+- 87 題的分布：答案沒有路徑 57、via label 18、via artist 11、1-hop 1；B4 的名次 1–3 有 4 題、4–7 有 27 題、8–10 有 56 題；主版本的名次 11–20 有 76 題、21–50 有 11 題，中位數 13。大多是前十名邊緣的互換。
 
 ## 4. 工具一覽（`scripts/`）
 
@@ -1193,6 +1282,10 @@ python -X utf8 scripts/seeds_test.py --registered    # 正式跑，約 15–30 �
 | `paper/`（資料夾） | 報告裡分析數字的來源：切片和信賴區間、證據文字稽核、敏感度檢查、test 之後的分析、計時。只描述已凍結的方法，會讀解答（test 也讀，12/09 團隊同意）。說明在 `scripts/paper/README.md` | 預測檔、解答、`data/processed/kg_match_*` → `reports/paper/` |
 | `paper/dated_evidence.py` | time-valid CF＋KG 前十名的證據文字只留連結（有時間戳記的理由），重算覆蓋率並逐句稽核（12/10） | 凍結的 test 預測、test 截止的 KG → `data/processed/cf_kg_dated_evidence_test.parquet`、`reports/paper/dated_evidence_test.md` |
 | `nested/`（資料夾） | 巢狀 5-fold 交叉驗證（3.6 節，實驗 16）：B4、hub 門檻、KG-only、KG match（含 time-valid 版）、CF＋KG、公式混合。只讀 validation 解答，不寫模型和預測檔 | 考卷、KG、validation 解答 → `reports/nested/` |
+| `nested/n10_same_ranker.py` | 實驗 19（E1）：KG-only 的路徑特徵和 KG match 的 6 個特徵，用同一個 LambdaRank 比（5-fold，validation） | `work/nested_cache/` 的特徵、validation 解答 → `reports/nested/same_ranker_val.md`／`.json` |
+| `paper/path_override.py` | 實驗 20（E2）：強路徑蓋過主版本的排名，80 條規則用巢狀 5-fold 選（validation） | 主版本的 out-of-fold 分數、路徑、validation 解答 → `reports/paper/path_override_val.md`／`.json` |
+| `paper/loss_cases.py` | 實驗 21（E3）：用凍結的模型重算案例題的完整名次，用固定規則挑一題主版本輸給 B4 的案例 | 凍結的模型和預測檔、test 解答 → `reports/paper/loss_cases_test.md`／`.json` |
+| `run_remaining.py` | 一次跑完 3.6–3.9 還沒做的步驟，已經有結果的會跳過；`--dry-run` 只看狀態，`--only E1 E2 E3` 只跑 3.9 節 | → 各步驟的輸出、`work/run_logs/` |
 | `check_tokens.py` | 用 Llama 的 tokenizer 重組 val-00533 的 B1 prompt，印出模型實際讀到的文字，並核對 token 數和伺服器回報的一樣。要在有 `transformers` 和 `HF_TOKEN` 的 server 上跑 | → 印在畫面上 |
 
 ### 建資料用的（已經跑完，不需要再跑）
@@ -1357,7 +1450,7 @@ HW3/
 | `llm_run_<name>_<split>.json` | LLM 方法一次執行的 token 數、延遲、格式問題、設定 | `llm_rank` |
 | `eval_subset_<name>_<split>[_vs_<other>].json` | 子集的 HR@10、NDCG@10，和另一個方法的 paired bootstrap 差距 | `eval_subset` |
 | `paper/` | 報告用到的分析結果（切片、稽核、敏感度、test 之後的分析、計時） | `scripts/paper/` |
-| `nested/` | 巢狀 5-fold 交叉驗證的結果（3.6 節）；`nested/quick/` 是 `--quick` 的試跑，不能當結果用 | `scripts/nested/` |
+| `nested/` | 巢狀 5-fold 交叉驗證的結果（3.6 節）；`same_ranker_val` 是實驗 19；`nested/quick/` 是 `--quick` 的試跑，不能當結果用 | `scripts/nested/` |
 
 ### `outputs/predictions/`
 | 檔案 | 內容 | 由誰產生 |

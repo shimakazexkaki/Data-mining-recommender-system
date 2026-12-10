@@ -13,7 +13,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 STEPS = [["slices.py", "val"], ["slices.py", "test"], ["val_extra.py"], ["pool.py"], ["paths_allk.py"],
-         ["faithfulness.py"], ["faithfulness.py", "CF+KG"], ["test_extra.py"], ["cases.py"]]
+         ["faithfulness.py"], ["faithfulness.py", "CF+KG"], ["test_extra.py"], ["cases.py"], ["path_override.py"],
+         ["loss_cases.py"]]
 
 for split in ("val", "test"):
     if not os.path.exists(os.path.join(ROOT, "data", "processed", f"kg_match_{split}.parquet")):

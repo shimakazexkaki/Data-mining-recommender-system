@@ -1,0 +1,188 @@
+{
+ "base": "clean_kg_match_no_undated",
+ "base_same_top_ten": 3743,
+ "cuts": {
+  "1-hop": {
+   "50": 6.251,
+   "75": 8.2069,
+   "90": 10.1721
+  },
+  "1-hop or via artist": {
+   "50": 0.679,
+   "75": 1.1025,
+   "90": 5.9207
+  }
+ },
+ "base_result": {
+  "HR@10": 0.7347,
+  "NDCG@10": 0.4969
+ },
+ "nested": {
+  "HR@10": 0.7328,
+  "NDCG@10": 0.4963,
+  "HR@10_minus_base": -0.0019,
+  "HR@10_ci95": [
+   -0.0035,
+   -0.0005
+  ],
+  "NDCG@10_minus_base": -0.0005,
+  "NDCG@10_ci95": [
+   -0.001,
+   -0.0002
+  ],
+  "picks": {
+   "0": "no override (base)",
+   "1": "no override (base)",
+   "2": "1-hop, score >= 8.21 (p75), at most 1, insert",
+   "3": "no override (base)",
+   "4": "1-hop or via artist, score >= 0.679 (p50), at most 1, insert"
+  }
+ },
+ "all_pick": "no override (base)",
+ "rules": {
+  "no override (base)": {
+   "HR@10": 0.7347,
+   "NDCG@10": 0.4969,
+   "HR@10_minus_base": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "questions_changed": 0
+  },
+  "1-hop, score >= 10.2 (p90), at most 1, insert": {
+   "HR@10": 0.7347,
+   "NDCG@10": 0.4969,
+   "HR@10_minus_base": 0.0,
+   "ci95": [
+    -0.0011,
+    0.0011
+   ],
+   "questions_changed": 98
+  },
+  "1-hop, score >= 10.2 (p90), at most 2, insert": {
+   "HR@10": 0.7347,
+   "NDCG@10": 0.4969,
+   "HR@10_minus_base": 0.0,
+   "ci95": [
+    -0.0011,
+    0.0011
+   ],
+   "questions_changed": 104
+  },
+  "1-hop, score >= 10.2 (p90), at most 1, top": {
+   "HR@10": 0.7347,
+   "NDCG@10": 0.4911,
+   "HR@10_minus_base": 0.0,
+   "ci95": [
+    -0.0011,
+    0.0011
+   ],
+   "questions_changed": 266
+  },
+  "1-hop, score >= 10.2 (p90), at most 2, top": {
+   "HR@10": 0.7347,
+   "NDCG@10": 0.4908,
+   "HR@10_minus_base": 0.0,
+   "ci95": [
+    -0.0011,
+    0.0011
+   ],
+   "questions_changed": 272
+  },
+  "1-hop, score >= 6.25 (p50), at most 1, insert": {
+   "HR@10": 0.7344,
+   "NDCG@10": 0.4968,
+   "HR@10_minus_base": -0.0003,
+   "ci95": [
+    -0.0024,
+    0.0019
+   ],
+   "questions_changed": 505
+  },
+  "1-hop, score >= 8.21 (p75), at most 1, insert": {
+   "HR@10": 0.7344,
+   "NDCG@10": 0.4968,
+   "HR@10_minus_base": -0.0003,
+   "ci95": [
+    -0.0021,
+    0.0016
+   ],
+   "questions_changed": 271
+  },
+  "1-hop or via artist, score >= 5.92 (p90), at most 1, insert": {
+   "HR@10": 0.7344,
+   "NDCG@10": 0.4968,
+   "HR@10_minus_base": -0.0003,
+   "ci95": [
+    -0.0024,
+    0.0019
+   ],
+   "questions_changed": 562
+  },
+  "1-hop, score >= 10.2 (p90), at most 3, insert": {
+   "HR@10": 0.7344,
+   "NDCG@10": 0.4968,
+   "HR@10_minus_base": -0.0003,
+   "ci95": [
+    -0.0016,
+    0.0008
+   ],
+   "questions_changed": 105
+  },
+  "1-hop, score >= 10.2 (p90), at most 5, insert": {
+   "HR@10": 0.7344,
+   "NDCG@10": 0.4968,
+   "HR@10_minus_base": -0.0003,
+   "ci95": [
+    -0.0016,
+    0.0008
+   ],
+   "questions_changed": 105
+  },
+  "1-hop or via artist, score any, at most 10, top": {
+   "HR@10": 0.5912,
+   "NDCG@10": 0.3227,
+   "HR@10_minus_base": -0.1435,
+   "ci95": [
+    -0.1568,
+    -0.1309
+   ],
+   "questions_changed": 3385
+  }
+ },
+ "slices": {
+  "1-hop": {
+   "n": 391,
+   "base": 0.9565,
+   "chosen on all val": 0.9565,
+   "Section 8 rule": 1.0,
+   "KG-only": 1.0
+  },
+  "via artist": {
+   "n": 542,
+   "base": 0.8358,
+   "chosen on all val": 0.8358,
+   "Section 8 rule": 0.9262,
+   "KG-only": 0.8782
+  },
+  "via label": {
+   "n": 784,
+   "base": 0.7755,
+   "chosen on all val": 0.7755,
+   "Section 8 rule": 0.5446,
+   "KG-only": 0.5051
+  },
+  "no path": {
+   "n": 2026,
+   "base": 0.6491,
+   "chosen on all val": 0.6491,
+   "Section 8 rule": 0.4408,
+   "KG-only": 0.0158
+  }
+ },
+ "all_pick_gained_lost": [
+  0,
+  0
+ ]
+}

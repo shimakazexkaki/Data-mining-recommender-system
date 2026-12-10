@@ -1,0 +1,371 @@
+{
+ "picked": "test-00759",
+ "alternatives": [
+  "test-01674",
+  "test-01957",
+  "test-01973",
+  "test-00679",
+  "test-03560"
+ ],
+ "lost": 87,
+ "lost_by_path": {
+  "no path": 57,
+  "via label": 18,
+  "via artist": 11,
+  "1-hop": 1
+ },
+ "lost_cf_rank": {
+  "1-3": 4,
+  "4-7": 27,
+  "8-10": 56
+ },
+ "lost_main_rank": {
+  "11-20": 76,
+  "21-50": 11,
+  "51-100": 0
+ },
+ "lost_main_rank_median": 13.0,
+ "full_ranks": {
+  "test-00801": {
+   "KG-only": 1,
+   "KG match t.v.": 1,
+   "KG match (16)": 1,
+   "CF (B4)": 22,
+   "CF+KG t.v.": 1,
+   "CF+KG (49)": 1
+  },
+  "test-00492": {
+   "KG-only": 84,
+   "KG match t.v.": 55,
+   "KG match (16)": 13,
+   "CF (B4)": 2,
+   "CF+KG t.v.": 8,
+   "CF+KG (49)": 11
+  },
+  "test-01511": {
+   "KG-only": 3,
+   "KG match t.v.": 2,
+   "KG match (16)": 2,
+   "CF (B4)": 59,
+   "CF+KG t.v.": 32,
+   "CF+KG (49)": 25
+  },
+  "test-00223": {
+   "KG-only": 1,
+   "KG match t.v.": 83,
+   "KG match (16)": 37,
+   "CF (B4)": 79,
+   "CF+KG t.v.": 81,
+   "CF+KG (49)": 77
+  },
+  "test-00759": {
+   "KG-only": 62,
+   "KG match t.v.": 4,
+   "KG match (16)": 15,
+   "CF (B4)": 4,
+   "CF+KG t.v.": 26,
+   "CF+KG (49)": 35
+  },
+  "test-01674": {
+   "KG-only": 97,
+   "KG match t.v.": 89,
+   "KG match (16)": 28,
+   "CF (B4)": 4,
+   "CF+KG t.v.": 11,
+   "CF+KG (49)": 7
+  },
+  "test-01957": {
+   "KG-only": 94,
+   "KG match t.v.": 87,
+   "KG match (16)": 62,
+   "CF (B4)": 4,
+   "CF+KG t.v.": 16,
+   "CF+KG (49)": 24
+  },
+  "test-01973": {
+   "KG-only": 90,
+   "KG match t.v.": 76,
+   "KG match (16)": 97,
+   "CF (B4)": 4,
+   "CF+KG t.v.": 12,
+   "CF+KG (49)": 27
+  },
+  "test-00679": {
+   "KG-only": 69,
+   "KG match t.v.": 75,
+   "KG match (16)": 57,
+   "CF (B4)": 5,
+   "CF+KG t.v.": 17,
+   "CF+KG (49)": 30
+  },
+  "test-03560": {
+   "KG-only": 34,
+   "KG match t.v.": 37,
+   "KG match (16)": 8,
+   "CF (B4)": 1,
+   "CF+KG t.v.": 11,
+   "CF+KG (49)": 10
+  }
+ },
+ "cases": {
+  "test-00759": {
+   "answer": "Fiva",
+   "answer_path": "no path",
+   "ranks": {
+    "KG-only": 62,
+    "KG match t.v.": 4,
+    "KG match (16)": 15,
+    "CF (B4)": 4,
+    "CF+KG t.v.": 26,
+    "CF+KG (49)": 35
+   },
+   "took_its_place": [
+    {
+     "candidate": "Noah Giesler",
+     "rank_main": 2,
+     "rank_cf": 13,
+     "path": "no path",
+     "links": null
+    },
+    {
+     "candidate": "Bullet Tooth",
+     "rank_main": 3,
+     "rank_cf": 12,
+     "path": "via artist",
+     "links": "co-credited with Bklava (co-credited with MJ Cole [2])"
+    },
+    {
+     "candidate": "Paula Dalla Corte",
+     "rank_main": 6,
+     "rank_cf": 16,
+     "path": "no path",
+     "links": "co-credited with Samu Haber [1]"
+    },
+    {
+     "candidate": "Nicole Millar",
+     "rank_main": 7,
+     "rank_cf": 28,
+     "path": "via label",
+     "links": "co-credited with Jauz [2]; co-credited with MUKI (co-credited with Yvng Jalapeño [1]); on label \"Bite This!\" (18 artists) with Jauz [2], DNMO [1]"
+    }
+   ]
+  },
+  "test-01674": {
+   "answer": "Loveless",
+   "answer_path": "no path",
+   "ranks": {
+    "KG-only": 97,
+    "KG match t.v.": 89,
+    "KG match (16)": 28,
+    "CF (B4)": 4,
+    "CF+KG t.v.": 11,
+    "CF+KG (49)": 7
+   },
+   "took_its_place": [
+    {
+     "candidate": "Cleopold",
+     "rank_main": 3,
+     "rank_cf": 18,
+     "path": "1-hop",
+     "links": "co-credited with Frameworks [1]; co-credited with Miami Horror [6]; co-credited with Cassian (co-credited with Hayden James [26])"
+    },
+    {
+     "candidate": "Kaz James",
+     "rank_main": 4,
+     "rank_cf": 22,
+     "path": "1-hop",
+     "links": "co-credited with What So Not [2]; co-credited with David Guetta [12]; co-credited with Winona Oak (co-credited with ELIO [18])"
+    },
+    {
+     "candidate": "Kalan.FrFr",
+     "rank_main": 5,
+     "rank_cf": 15,
+     "path": "1-hop",
+     "links": "co-credited with Ty Dolla $ign [2]; co-credited with Steve Aoki [5]; co-credited with Destiny Rogers (co-credited with Lost Kings [12])"
+    },
+    {
+     "candidate": "Ro James",
+     "rank_main": 6,
+     "rank_cf": 20,
+     "path": "via artist",
+     "links": "co-credited with Jimi Tents (co-credited with Kill Paris [2]); on label \"ByStorm Entertainment\" (14 artists) with Lil Yachty [6], J. Cole [3] and 2 more"
+    },
+    {
+     "candidate": "Inayah",
+     "rank_main": 7,
+     "rank_cf": 11,
+     "path": "no path",
+     "links": null
+    },
+    {
+     "candidate": "Danko",
+     "rank_main": 9,
+     "rank_cf": 14,
+     "path": "via artist",
+     "links": "co-credited with Dastic [2]; co-credited with Marnik (co-credited with R3HAB [9]); on label \"Dharma\" (71 artists) with AHEE [1], Arman Cekin [2] and 5 more"
+    }
+   ]
+  },
+  "test-01957": {
+   "answer": "Sharp Pins",
+   "answer_path": "no path",
+   "ranks": {
+    "KG-only": 94,
+    "KG match t.v.": 87,
+    "KG match (16)": 62,
+    "CF (B4)": 4,
+    "CF+KG t.v.": 16,
+    "CF+KG (49)": 24
+   },
+   "took_its_place": [
+    {
+     "candidate": "Paulo Ricardo",
+     "rank_main": 3,
+     "rank_cf": 23,
+     "path": "1-hop",
+     "links": "co-credited with Caetano Veloso [38]; co-credited with Renato Russo (co-credited with Leila Pinheiro [1]); on label \"Universal Music Ltda.\" (419 artists) with Leila Pinheiro [1], Hyldon [1] and 29 more"
+    },
+    {
+     "candidate": "Free Energy",
+     "rank_main": 7,
+     "rank_cf": 15,
+     "path": "via label",
+     "links": "on label \"White Iris\" (15 artists) with Big Search [2], Danz CM [4] and 1 more; on label \"XL Recordings\" (219 artists) with Toy Selectah [1], Blue Roses [1] and 56 more"
+    },
+    {
+     "candidate": "Antonio Forcione",
+     "rank_main": 10,
+     "rank_cf": 19,
+     "path": "via label",
+     "links": "co-credited with Sabina (co-credited with La Yegros [2]); on label \"Jazzpoint\" (16 artists) with Louis Armstrong & His All-Stars [16]; on label \"Naim Records\" (13 artists) with Sons of Kemet [9]"
+    }
+   ]
+  },
+  "test-01973": {
+   "answer": "Silent Partner",
+   "answer_path": "no path",
+   "ranks": {
+    "KG-only": 90,
+    "KG match t.v.": 76,
+    "KG match (16)": 97,
+    "CF (B4)": 4,
+    "CF+KG t.v.": 12,
+    "CF+KG (49)": 27
+   },
+   "took_its_place": [
+    {
+     "candidate": "Allison Moorer",
+     "rank_main": 2,
+     "rank_cf": 19,
+     "path": "via artist",
+     "links": "co-credited with Hayes Carll (co-credited with Brandy Clark [103]); on label \"Thirty Tigers\" (181 artists) with Cimafunk [35], Greensky Bluegrass [17] and 12 more; on label \"Proper Records\" (211 artists) with Spike Jones and His City Slickers [2], Ravi Shankar [1] and 11 more"
+    },
+    {
+     "candidate": "Chloe Tang",
+     "rank_main": 4,
+     "rank_cf": 11,
+     "path": "no path",
+     "links": null
+    },
+    {
+     "candidate": "Through the Roots",
+     "rank_main": 6,
+     "rank_cf": 14,
+     "path": "via artist",
+     "links": "co-credited with Walshy Fire (co-credited with LUDMILLA [129]); on label \"Ineffable Records\" (66 artists) with Brother Ali [1]"
+    },
+    {
+     "candidate": "New York Jazz Trio",
+     "rank_main": 8,
+     "rank_cf": 13,
+     "path": "no path",
+     "links": null
+    },
+    {
+     "candidate": "John Lucas",
+     "rank_main": 9,
+     "rank_cf": 12,
+     "path": "no path",
+     "links": null
+    }
+   ]
+  },
+  "test-00679": {
+   "answer": "Tessa Rose Jackson",
+   "answer_path": "no path",
+   "ranks": {
+    "KG-only": 69,
+    "KG match t.v.": 75,
+    "KG match (16)": 57,
+    "CF (B4)": 5,
+    "CF+KG t.v.": 17,
+    "CF+KG (49)": 30
+   },
+   "took_its_place": [
+    {
+     "candidate": "우진",
+     "rank_main": 3,
+     "rank_cf": 16,
+     "path": "1-hop",
+     "links": "member of Stray Kids [41]"
+    },
+    {
+     "candidate": "Magroove",
+     "rank_main": 7,
+     "rank_cf": 20,
+     "path": "no path",
+     "links": "co-credited with Melanie Faye (co-credited with Still Woozy [2])"
+    },
+    {
+     "candidate": "detahjae",
+     "rank_main": 9,
+     "rank_cf": 18,
+     "path": "no path",
+     "links": ""
+    },
+    {
+     "candidate": "MADAX",
+     "rank_main": 10,
+     "rank_cf": 13,
+     "path": "no path",
+     "links": ""
+    }
+   ]
+  },
+  "test-03560": {
+   "answer": "dada",
+   "answer_path": "via label",
+   "ranks": {
+    "KG-only": 34,
+    "KG match t.v.": 37,
+    "KG match (16)": 8,
+    "CF (B4)": 1,
+    "CF+KG t.v.": 11,
+    "CF+KG (49)": 10
+   },
+   "took_its_place": [
+    {
+     "candidate": "Christie Front Drive",
+     "rank_main": 6,
+     "rank_cf": 11,
+     "path": "via label",
+     "links": "on label \"Dark Operative\" (8 artists) with The All‐American Rejects [7]"
+    },
+    {
+     "candidate": "bugcried",
+     "rank_main": 7,
+     "rank_cf": 13,
+     "path": "no path",
+     "links": null
+    },
+    {
+     "candidate": "Johanna Warren",
+     "rank_main": 10,
+     "rank_cf": 15,
+     "path": "1-hop",
+     "links": "supporting vocalist for Iron & Wine [11]; on label \"Team Love\" (43 artists) with Bright Eyes [5]; on label \"Carpark Records\" (66 artists) with Beach House [98]"
+    }
+   ]
+  }
+ }
+}

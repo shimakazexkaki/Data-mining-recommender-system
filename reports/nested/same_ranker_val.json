@@ -1,0 +1,123 @@
+{
+ "setting": {
+  "niche": 1.0,
+  "kappa": 1.0,
+  "label_max": 500,
+  "num_leaves": 15,
+  "min_data_in_leaf": 200,
+  "lambdarank_truncation_level": 20
+ },
+ "trees": 400,
+ "path_features": [
+  "shown paths: 1 step: band membership",
+  "shown paths: 1 step: co-credit or collaboration",
+  "shown paths: 1 step: family or partner (too rare to measure)",
+  "shown paths: 2 steps: both band memberships",
+  "shown paths: 2 steps: both co-credits",
+  "shown paths: 2 steps: other links through an artist",
+  "shown paths: label: released on the same label",
+  "shown paths: label: contract or ownership (signed by, founded, ...)",
+  "kg score (sum of shown paths)",
+  "best path score",
+  "ln(1 + all paths found)",
+  "has a path",
+  "kg rank",
+  "kg score / max in question",
+  "question: candidates with a path",
+  "question: max kg score",
+  "ln(1 + artist edges)",
+  "ln(1 + label edges)"
+ ],
+ "kg_match_features": [
+  "link_direct",
+  "link_via_artist",
+  "link_via_label",
+  "script_own",
+  "script_nb",
+  "script_lab"
+ ],
+ "questions": 3743,
+ "results": {
+  "KG-only rule": {
+   "HR@10": 0.346,
+   "NDCG@10": 0.22
+  },
+  "KG match, frozen": {
+   "HR@10": 0.4552,
+   "NDCG@10": 0.3062
+  },
+  "paths": {
+   "HR@10": 0.3775,
+   "NDCG@10": 0.2485
+  },
+  "KG match": {
+   "HR@10": 0.4694,
+   "NDCG@10": 0.3109
+  },
+  "both": {
+   "HR@10": 0.5017,
+   "NDCG@10": 0.3395
+  }
+ },
+ "comparisons": {
+  "KG match - paths": {
+   "HR@10_diff": 0.0919,
+   "HR@10_diff_ci95": [
+    0.0777,
+    0.1061
+   ],
+   "NDCG@10_diff": 0.0624,
+   "NDCG@10_diff_ci95": [
+    0.0527,
+    0.0719
+   ]
+  },
+  "paths - KG-only rule": {
+   "HR@10_diff": 0.0315,
+   "HR@10_diff_ci95": [
+    0.0211,
+    0.0414
+   ],
+   "NDCG@10_diff": 0.0285,
+   "NDCG@10_diff_ci95": [
+    0.023,
+    0.0339
+   ]
+  },
+  "both - KG match": {
+   "HR@10_diff": 0.0323,
+   "HR@10_diff_ci95": [
+    0.0216,
+    0.0427
+   ],
+   "NDCG@10_diff": 0.0286,
+   "NDCG@10_diff_ci95": [
+    0.0227,
+    0.0347
+   ]
+  },
+  "KG match - KG match, frozen": {
+   "HR@10_diff": 0.0142,
+   "HR@10_diff_ci95": [
+    0.0061,
+    0.0227
+   ],
+   "NDCG@10_diff": 0.0047,
+   "NDCG@10_diff_ci95": [
+    -0.0,
+    0.0092
+   ]
+  }
+ },
+ "checks": [
+  "Check: the KG-only rule rebuilt from the path features gives the committed kg_only_val.jsonl top ten for 3743 of 3743 questions."
+ ],
+ "environment": {
+  "python": "3.10.7",
+  "platform": "Windows-10-10.0.26100-SP0",
+  "lightgbm": "4.7.0",
+  "numpy": "2.2.6",
+  "folds": "kg_match.fold_of",
+  "seconds": 100
+ }
+}

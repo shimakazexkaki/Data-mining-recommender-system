@@ -6,8 +6,8 @@
 
 - 這些是評估程式，會讀 `data/answer_key/`。方法的程式不能 import 它們。
 - 它們只描述已經凍結的方法。不會因為這裡的數字去改方法、特徵或設定。
-- 讀 validation 解答的是 `slices.py val`、`val_extra.py`、`pool.py`、`paths_allk.py`、`test_extra.py`。
-- 讀 test 解答的是 `slices.py test`、`test_extra.py` 和 `cases.py`。2026-12-09 團隊同意為了報告讀 test 解答，分析凍結的方法。time-valid KG match 只在它登記的 test 跑完（README 3.7）以後才會出現在這些表裡。
+- 讀 validation 解答的是 `slices.py val`、`val_extra.py`、`pool.py`、`paths_allk.py`、`test_extra.py`、`path_override.py`。
+- 讀 test 解答的是 `slices.py test`、`test_extra.py`、`cases.py` 和 `loss_cases.py`。2026-12-09 團隊同意為了報告讀 test 解答，分析凍結的方法。time-valid KG match 只在它登記的 test 跑完（README 3.7）以後才會出現在這些表裡。
 - `faithfulness.py`、`timing.py` 和 `timing_extra.py` 不讀解答。
 - 信賴區間和 `scripts/eval_subset.py` 一樣，是以題目為單位的 paired bootstrap，重抽 2,000 次，種子是 `random.Random(2026)`。所以重算的區間和 `reports/` 裡的一致。
 
@@ -62,6 +62,8 @@
 | `test_extra.py` | test 上的分析。time-valid 和 clean 的差距；命中、贏過 B4、輸給 B4 的答案帶什麼理由；B4 排在 11–100 名的答案被救回幾成；2025H1 有聽歌的使用者；validation 到 test 為什麼下降 | `test_extra.md` |
 | `timing.py` | 每個方法跑完全部 validation 題目的時間 | `timing_val.md` |
 | `timing_extra.py` | time-valid KG match（用 `kg_match_dated.py --split val` 存的 5 個 fold 模型，前十名要和預測檔一樣）和 TransE（只算打分：訓練好的向量沒有存，用同樣大小的隨機單位向量，時間一樣但排名不同，所以不比前十名）的時間 | `timing_extra_val.md` |
+| `path_override.py` | E2（12/10 評審 R1）：讓強的 1-hop／via-artist 路徑蓋過 time-valid CF＋KG 的排名，有沒有幫助。80 條規則加「不蓋過」，用巢狀 5-fold 在 validation 上選，只讀 validation 解答 | `path_override_val.md`（+ `.json`） |
+| `loss_cases.py` | E3（12/10 評審 R2）：每個方法對案例答案的完整名次（用凍結的模型重新打分，前十名要和 commit 的預測檔一樣），以及一題 CF 中、time-valid CF＋KG 沒中的案例，用程式裡寫死的規則挑，不是看過才挑 | `loss_cases_test.md`（+ `.json`） |
 | `run_all.py` | 依序跑兩支計時程式以外的全部 | 同上 |
 
 ## 輸出裡的名稱

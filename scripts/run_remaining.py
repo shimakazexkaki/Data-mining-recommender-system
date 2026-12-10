@@ -7,6 +7,10 @@
                     coverage and faithfulness audit (an analysis of a frozen method's test predictions, agreed on 12/09)
      timing         scripts/paper/timing_extra.py: time to score validation with the time-valid KG match and TransE
                     (reads no answers, writes only reports/paper/timing_extra_val.md)
+     E1 same ranker scripts/nested/n10_same_ranker.py: KG-only's evidence vs. KG match's evidence with one LambdaRank,
+                    5-fold on validation (12/10 reviewer R2: a comparison that changes only the evidence)
+     E2 override    scripts/paper/path_override.py: strong KG paths overriding the time-valid CF+KG (Section 8's first
+                    fix), the rule chosen by nested 5-fold CV on validation (12/10 reviewer R1)
   -- registration gate: the test steps run only when README 3.7 and 3.8 are committed (headings without "草稿") and
      README.md, scripts/kg_match_dated.py and scripts/seeds_test.py have no uncommitted changes --
   3. dated test     scripts/kg_match_dated.py --split test --registered, 06_evaluate, eval_subset against KG-only,
@@ -15,6 +19,9 @@
                     the gate, so problems show up before the registration is committed)
      paper tables   scripts/paper/slices.py test (Table 5 with the time-valid KG match column) and scripts/paper/cases.py
                     (Table 6's ranks): analyses of the frozen test predictions, after step 3
+     E3 loss case   scripts/paper/loss_cases.py: every method's full rank of the case answers, and a case where the
+                    time-valid CF+KG loses to CF, picked by a rule fixed in the code (frozen test predictions and
+                    models, no new test run; 12/10 reviewer R2)
   4. seeds          scripts/seeds_test.py --registered (README 3.8)
 TransE's training is not here (GPU server: scripts/run_transe.sh), only its scoring time (timing_extra.py).
 
@@ -27,6 +34,10 @@ usage (repository root, the Python that has the packages, e.g. in the VS Code te
   python -X utf8 scripts/run_remaining.py --dry-run    # only show each step and whether it is done
   python -X utf8 scripts/run_remaining.py --until-val  # stop before the test steps
   python -X utf8 scripts/run_remaining.py --no-nested  # skip step 1 (e.g. while it runs in another terminal)
+  python -X utf8 scripts/run_remaining.py --only E1 E2 E3   # only the steps whose name starts with these (the three
+                                                            # analyses added after the 12/10 reviews)
+A fresh git checkout gives files the time of the checkout, not of their run, so a "newer than" check (steps 2 and the
+timing) can look undone after a pull and rerun; --dry-run shows it first, and --only runs just the steps named.
 """
 import argparse
 import json
@@ -86,6 +97,12 @@ def steps(args):
     s.append(("time to score: KG match time-valid and TransE (validation, no answers)",
               [PY, "-X", "utf8", "scripts/paper/timing_extra.py"],
               lambda: newer("reports/paper/timing_extra_val.md", "outputs/predictions/kg_match_dated_val.jsonl"), False, 0))
+    s.append(("E1: KG-only's vs KG match's evidence with the same ranker (validation)",
+              [PY, "-X", "utf8", "scripts/nested/n10_same_ranker.py"],
+              lambda: exists("reports/nested/same_ranker_val.json"), False, 0))
+    s.append(("E2: strong paths overriding the time-valid CF+KG, nested choice (validation)",
+              [PY, "-X", "utf8", "scripts/paper/path_override.py"],
+              lambda: exists("reports/paper/path_override_val.json"), False, 0))
     s.append(("6 seeds: check run, writes nothing, reads no test answers (README 3.8)",
               [PY, "-X", "utf8", "scripts/seeds_test.py", "--check"],
               lambda: exists("reports/seeds_test.json") or os.path.exists(p("work", "run_logs", "seeds_check.ok")), False, 0))
@@ -102,7 +119,10 @@ def steps(args):
     s += [("paper Table 5: test slices with the time-valid KG match", [PY, "-X", "utf8", "scripts/paper/slices.py", "test"],
            lambda: exists(dated_test) and newer("reports/paper/slices_test.md", dated_test), True, 0),
           ("paper Table 6: ranks of the case questions", [PY, "-X", "utf8", "scripts/paper/cases.py"],
-           lambda: exists(dated_test) and newer("reports/paper/cases_test.md", dated_test), True, 0)]
+           lambda: exists(dated_test) and newer("reports/paper/cases_test.md", dated_test), True, 0),
+          ("E3: full ranks of the case answers and a case CF+KG loses (frozen test predictions)",
+           [PY, "-X", "utf8", "scripts/paper/loss_cases.py"],
+           lambda: exists("reports/paper/loss_cases_test.json"), False, 0)]
     s += [("6 seeds: TEST, once (README 3.8)", [PY, "-X", "utf8", "scripts/seeds_test.py", "--registered"],
            lambda: exists("reports/seeds_test.json"), True, 0)]
     return s
@@ -168,9 +188,24 @@ def summary():
                 c = json.load(open(f, encoding="utf-8"))["compare"]
                 print(f"  vs {other:9} HR@10 {c['HR@10_diff']:+.4f} {c['HR@10_diff_ci95']}   "
                       f"NDCG@10 {c['NDCG@10_diff']:+.4f} {c['NDCG@10_diff_ci95']}")
+    f = p("reports/nested/same_ranker_val.json")
+    if os.path.exists(f):
+        c = json.load(open(f, encoding="utf-8"))["comparisons"]["KG match - paths"]
+        print(f"E1 same ranker, KG match - paths (validation): HR@10 {c['HR@10_diff']:+.4f} {c['HR@10_diff_ci95']}")
+    f = p("reports/paper/path_override_val.json")
+    if os.path.exists(f):
+        n = json.load(open(f, encoding="utf-8"))["nested"]
+        print(f"E2 path override, nested - time-valid CF+KG (validation): HR@10 {n['HR@10_minus_base']:+.4f} {n['HR@10_ci95']}")
+    f = p("reports/paper/loss_cases_test.json")
+    if os.path.exists(f):
+        d = json.load(open(f, encoding="utf-8"))
+        print(f"E3 loss case: {d['picked']} (of {d['lost']} answers CF has and the time-valid CF+KG misses)")
     for f, label in (("reports/nested", "nested CV reports"), ("reports/seeds_test.md", "6 seeds"),
                      ("reports/paper/timing_extra_val.md", "time to score (time-valid KG match, TransE)"),
-                     ("reports/paper/slices_test.md", "test slices"), ("reports/paper/cases_test.md", "case table")):
+                     ("reports/paper/slices_test.md", "test slices"), ("reports/paper/cases_test.md", "case table"),
+                     ("reports/nested/same_ranker_val.md", "E1 same ranker"),
+                     ("reports/paper/path_override_val.md", "E2 path override"),
+                     ("reports/paper/loss_cases_test.md", "E3 loss case and full ranks")):
         if os.path.exists(p(f)):
             print(f"{label}: {f}")
 
@@ -180,6 +215,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="show the steps and whether each is done; run nothing")
     ap.add_argument("--until-val", action="store_true", help="stop before the test steps")
     ap.add_argument("--no-nested", action="store_true", help="skip the nested cross-validation step")
+    ap.add_argument("--only", nargs="+", metavar="PREFIX", help="run only the steps whose name starts with one of these, "
+                    "e.g. --only E1 E2 E3")
     args = ap.parse_args()
     try:
         import importlib
@@ -188,6 +225,10 @@ def main():
     except ImportError as e:
         sys.exit(f"missing package: {e}. Run: python -m pip install -r requirements.txt")
     todo = steps(args)
+    if args.only:
+        todo = [t for t in todo if any(t[0].startswith(x) for x in args.only)]
+        if not todo:
+            sys.exit(f"no step name starts with {args.only}")
     problems = registration()
     print(f"python: {PY}")
     print("registration (README 3.7 / 3.8 committed): " + ("OK" if not problems else "NOT YET: " + "; ".join(problems)))
