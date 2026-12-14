@@ -10,8 +10,8 @@ does not contain 0, the difference is unlikely to be luck.
 
 This is an evaluation script: it reads data/answer_key/. Methods must never import it.
 usage:
-  python scripts/eval_subset.py . val outputs/predictions/main_val.jsonl main
-  python scripts/eval_subset.py . val outputs/predictions/main_val.jsonl main --compare outputs/predictions/b1_val.jsonl
+  python scripts/eval_subset.py . val outputs/predictions/kg_match_dated_val.jsonl kg_match_dated
+  python scripts/eval_subset.py . val outputs/predictions/kg_match_dated_val.jsonl kg_match_dated --compare outputs/predictions/kg_only_val.jsonl
 """
 import argparse
 import json
